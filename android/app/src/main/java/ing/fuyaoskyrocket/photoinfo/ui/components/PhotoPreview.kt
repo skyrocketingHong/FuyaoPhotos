@@ -12,6 +12,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.luminance
@@ -19,26 +21,27 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.LocalActivity
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.layout.FoldingFeature
-import androidx.window.layout.WindowInfoTracker
-import androidx.window.layout.WindowLayoutInfo
 import ing.fuyaoskyrocket.photoinfo.R
 import ing.fuyaoskyrocket.photoinfo.domain.layout.PreviewViewport
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.*
@@ -50,27 +53,59 @@ import kotlinx.coroutines.Job
 import ing.fuyaoskyrocket.photoinfo.presentation.PhotoFailureMessages
 import ing.fuyaoskyrocket.photoinfo.presentation.PhotoOperation
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlin.math.roundToInt
 
 @Composable
-fun PhotoPreview(bitmap:Bitmap?,modifier:Modifier=Modifier,showsBackdrop:Boolean=true,original:Boolean=false) {
+fun PhotoPreview(bitmap:Bitmap?,modifier:Modifier=Modifier,showsBackdrop:Boolean=true,original:Boolean=false,
+    photoModifier: Modifier = Modifier) {
     Box(modifier,contentAlignment=Alignment.Center) {
         if (showsBackdrop) PhotoAmbientBackdrop(bitmap, modifier=Modifier.matchParentSize())
-        bitmap?.let { Image(it.asImageBitmap(),stringResource(if (original) R.string.original_preview else R.string.preview_content),
-            Modifier.fillMaxSize(),contentScale=ContentScale.Fit,alignment=Alignment.Center) }
+        bitmap?.let {
+            FittedPreviewImage(
+                it,
+                stringResource(if (original) R.string.original_preview else R.string.preview_content),
+                photoModifier,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FittedPreviewImage(bitmap: Bitmap, description: String, photoModifier: Modifier) {
+    Layout(
+        content = { Image(bitmap.asImageBitmap(), description, photoModifier, contentScale = ContentScale.FillBounds) },
+        modifier = Modifier.fillMaxSize(),
+    ) { measurables, constraints ->
+        val viewport = IntSize(
+            if (constraints.hasBoundedWidth) constraints.maxWidth else bitmap.width,
+            if (constraints.hasBoundedHeight) constraints.maxHeight else bitmap.height,
+        )
+        val fitted = PreviewViewport.fittedSize(bitmap.width, bitmap.height, viewport.width, viewport.height)
+        val photo = measurables.single().measure(Constraints.fixed(fitted.width, fitted.height))
+        layout(viewport.width, viewport.height) {
+            val origin = Alignment.Center.align(IntSize(fitted.width, fitted.height), viewport, layoutDirection)
+            photo.place(origin.x, origin.y)
+        }
     }
 }
 
 @Composable
 fun FullScreenPreview(bitmap:Bitmap,photoId:String,loadFullResolution:suspend ()->Bitmap,motion:MotionClipSource?,
-    showHdr:Boolean,hdrEnabled:Boolean,hdrAvailable:Boolean,onHdr:()->Unit,onDismiss:()->Unit) {
+    showHdr:Boolean,hdrEnabled:Boolean,hdrAvailable:Boolean,onHdr:()->Unit,
+    fold: FoldingFeature?,
+    active: Boolean,
+    publishFullResolution: Boolean,
+    onFitChanged: (Boolean) -> Unit,
+    photoTransition: @Composable (Boolean) -> Modifier,
+    onDismiss:()->Unit) {
     var playing by remember(photoId) { mutableStateOf(false) }
     var playbackError by remember(photoId) { mutableStateOf(false) }
     val context=LocalContext.current
     val currentLoader by rememberUpdatedState(loadFullResolution)
+    val closeFocus = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current.inputMode
     var detail by remember(photoId,bitmap) { mutableStateOf<Bitmap?>(null) }
+    var detailPublished by remember(photoId,bitmap) { mutableStateOf(false) }
     var loading by remember(photoId,bitmap) { mutableStateOf(true) }
     var failure by remember(photoId,bitmap) { mutableStateOf<String?>(null) }
     var retry by remember(photoId,bitmap) { mutableIntStateOf(0) }
@@ -86,13 +121,24 @@ fun FullScreenPreview(bitmap:Bitmap,photoId:String,loadFullResolution:suspend ()
         catch(error:OutOfMemoryError) { failure=PhotoFailureMessages.describe(context,error,PhotoOperation.PREVIEW) }
         finally { pending?.recycle();loading=false }
     }
-    if(playbackError)AlertDialog(onDismissRequest={ playbackError=false },
+    LaunchedEffect(publishFullResolution, detail) {
+        if (publishFullResolution && detail != null) detailPublished = true
+    }
+    DisposableEffect(photoId, bitmap) {
+        onDispose {
+            if (!detailPublished) detail?.takeUnless { it === bitmap }?.recycle()
+        }
+    }
+    LaunchedEffect(publishFullResolution) {
+        if (publishFullResolution && inputMode == InputMode.Keyboard) closeFocus.requestFocus()
+    }
+    if(active && playbackError)AlertDialog(onDismissRequest={ playbackError=false },
         title={ Text(stringResource(R.string.motion_playback_title)) },text={ Text(stringResource(R.string.motion_playback_error)) },
         confirmButton={ TextButton(onClick={ playbackError=false }) { Text(stringResource(R.string.close)) } })
     // The published bitmap stays alive while Compose draws it; only unpublished results are recycled.
-    val displayed=detail ?: bitmap
+    val displayed = if (detailPublished) detail ?: bitmap else bitmap
     val currentBitmap by rememberUpdatedState(displayed)
-    failure?.let { message ->
+    failure?.takeIf { active }?.let { message ->
         AlertDialog(onDismissRequest={ failure=null },
             title={ Text(stringResource(R.string.full_preview_error)) },text={ Text(message) },
             confirmButton={ TextButton(onClick={ retry++ }) { Text(stringResource(R.string.retry_preview)) } },
@@ -102,11 +148,6 @@ fun FullScreenPreview(bitmap:Bitmap,photoId:String,loadFullResolution:suspend ()
     var offset by remember(photoId) { mutableStateOf(Offset.Zero) }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val activity = LocalActivity.current
-    val layoutFlow: Flow<WindowLayoutInfo?> = remember(activity) {
-        activity?.let { WindowInfoTracker.getOrCreate(it).windowLayoutInfo(it) } ?: emptyFlow()
-    }
-    val layout by layoutFlow.collectAsStateWithLifecycle(initialValue = null)
-    val fold = layout?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull { it.isSeparating }
     var bounds by remember { mutableStateOf(Rect.Zero) }
     val scope=rememberCoroutineScope()
     var resetJob by remember { mutableStateOf<Job?>(null) }
@@ -143,6 +184,8 @@ fun FullScreenPreview(bitmap:Bitmap,photoId:String,loadFullResolution:suspend ()
         }
     }
     val zoomDescription = stringResource(R.string.zoom_value, (scale * 100).roundToInt())
+    val fitViewport = scale == 1f && offset == Offset.Zero && !playing && fold == null
+    SideEffect { onFitChanged(fitViewport) }
     val previewCanvas: @Composable (Modifier) -> Unit = { modifier ->
         Box(modifier.clipToBounds().onSizeChanged { viewport=it }
             .pointerInput(photoId) {
@@ -155,9 +198,9 @@ fun FullScreenPreview(bitmap:Bitmap,photoId:String,loadFullResolution:suspend ()
                     scale=next;offset=bounded(anchored,next)
                 }
             }.pointerInput(photoId) { detectTapGestures(onDoubleTap={ if(!playing)moveTo(1f) }) }) {
-            Image(displayed.asImageBitmap(),stringResource(R.string.preview_content),Modifier.fillMaxSize()
+            FittedPreviewImage(displayed, stringResource(R.string.preview_content), photoTransition(fitViewport)
                 .semantics { stateDescription=zoomDescription }
-                .graphicsLayer { scaleX=scale;scaleY=scale;translationX=offset.x;translationY=offset.y },contentScale=ContentScale.Fit)
+                .graphicsLayer { scaleX=scale;scaleY=scale;translationX=offset.x;translationY=offset.y })
             if(playing && motion!=null)MotionPhotoPreview(motion,Modifier.fillMaxSize(),
                 onFinished={ playing=false },onError={ playing=false;playbackError=true })
         }
@@ -166,10 +209,11 @@ fun FullScreenPreview(bitmap:Bitmap,photoId:String,loadFullResolution:suspend ()
             Surface(Modifier.fillMaxWidth(),
                 color=androidx.compose.ui.graphics.Color.Transparent,contentColor=MaterialTheme.colorScheme.onSurface) {
                 Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top+WindowInsetsSides.Horizontal)).heightIn(min=48.dp).padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically) {
-                    FuyaoIconButton(R.drawable.ic_close,stringResource(R.string.close),onDismiss)
+                    FuyaoIconButton(R.drawable.ic_close, stringResource(R.string.close), onDismiss,
+                        modifier = Modifier.focusRequester(closeFocus))
                     if (wide) Spacer(Modifier.weight(1f))
                     else Text(if(loading)stringResource(R.string.full_preview_loading) else stringResource(R.string.preview_quality,
-                        zoomDescription,stringResource(if(detail!=null)R.string.original_size_preview else R.string.thumbnail_preview)),
+                        zoomDescription,stringResource(if(detailPublished)R.string.original_size_preview else R.string.thumbnail_preview)),
                         Modifier.weight(1f),style=MaterialTheme.typography.labelLarge,maxLines=2)
                     if(motion!=null)PreviewMediaButton(if(playing)R.drawable.ic_stop else R.drawable.ic_motion,
                         stringResource(if(playing)R.string.stop_motion else R.string.play_motion),playing,{ playing=!playing },
@@ -196,7 +240,7 @@ fun FullScreenPreview(bitmap:Bitmap,photoId:String,loadFullResolution:suspend ()
             Column(Modifier.padding(FuyaoSpacing.content),verticalArrangement=Arrangement.spacedBy(16.dp)) {
                 Text(if(loading) stringResource(R.string.full_preview_loading)
                     else stringResource(R.string.preview_quality,zoomDescription,
-                        stringResource(if(detail!=null)R.string.original_size_preview else R.string.thumbnail_preview)),
+                        stringResource(if(detailPublished)R.string.original_size_preview else R.string.thumbnail_preview)),
                     style=MaterialTheme.typography.labelLarge)
                 zoomControls()
             }
@@ -213,7 +257,8 @@ fun FullScreenPreview(bitmap:Bitmap,photoId:String,loadFullResolution:suspend ()
     }
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (active) Modifier else Modifier.inactiveTransitionContent())
+        .background(MaterialTheme.colorScheme.surface)
         .onGloballyPositioned { bounds = it.boundsInWindow() }) {
         PhotoAmbientBackdrop(bitmap, featherEdges = false, modifier = Modifier.matchParentSize())
         val hinge = fold?.bounds

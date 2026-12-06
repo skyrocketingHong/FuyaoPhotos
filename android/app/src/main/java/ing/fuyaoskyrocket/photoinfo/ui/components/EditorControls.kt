@@ -32,6 +32,7 @@ import ing.fuyaoskyrocket.photoinfo.presentation.EditorState
 import ing.fuyaoskyrocket.photoinfo.presentation.LocationStatus
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.FuyaoSpacing
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.FuyaoPrimaryTabs
+import ing.fuyaoskyrocket.photoinfo.ui.designsystem.FuyaoTabPanel
 import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
 import kotlin.math.roundToInt
 
@@ -55,7 +56,6 @@ fun EditorControls(
     var fieldFocused by remember { mutableStateOf(false) }
     var imeSeen by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    val transitionMillis = if (LocalPhotoMotionEnabled.current) PhotoMotionTokens.controlMillis else 0
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val editingCallback = rememberUpdatedState(onEditingActiveChange)
     fun setEditingActive(active: Boolean) {
@@ -88,7 +88,9 @@ fun EditorControls(
     // Keep the native input's selection and composition when the keyboard changes the layout.
     val fieldContent = remember {
         movableContentOf {
-            FieldControl(currentState.value, FieldId.entries[fieldIndex], currentOnField.value, currentResolve.value,
+            FieldControl(currentState.value, FieldId.entries[fieldIndex],
+                { field, value -> if (tab == 0) currentOnField.value(field, value) },
+                { if (tab == 0) currentResolve.value() },
                 { fieldFocused = it; if (!it) setEditingActive(false) },
                 { if (fieldFocused) setEditingActive(true) })
         }
@@ -106,11 +108,10 @@ fun EditorControls(
             { selectControl(it) }, Modifier.fillMaxWidth().padding(horizontal = FuyaoSpacing.content))
         Row(Modifier.fillMaxWidth().weight(1f).padding(horizontal = FuyaoSpacing.content),
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Crossfade(targetState = tab, animationSpec = tween(transitionMillis), label = "editor wheel",
-                modifier = Modifier.weight(.34f).fillMaxHeight()) { pickerTab ->
+            FuyaoTabPanel(tab, Modifier.weight(.34f).fillMaxHeight()) { pickerTab, active ->
                 val pickerLabels = if (pickerTab == 0) fieldLabels else styleLabels
-                CyclicItemSelector(pickerLabels, if (pickerTab == 0) fieldIndex else styleIndex, !state.busy && pickerTab == tab,
-                    Modifier.fillMaxSize().semantics { if (pickerTab != tab) hideFromAccessibility() }) { index ->
+                CyclicItemSelector(pickerLabels, if (pickerTab == 0) fieldIndex else styleIndex, !state.busy && active,
+                    Modifier.fillMaxSize()) { index ->
                     if (tab == pickerTab && index in pickerLabels.indices) {
                         selectControl(pickerTab, index)
                     }
@@ -265,9 +266,11 @@ private fun EditorInspector(
                 Spacer(Modifier.height(8.dp))
             }
             Box(Modifier.fillMaxWidth().height(controlHeight), contentAlignment = Alignment.Center) {
-                if (tab == 0) fieldContent()
+                FuyaoTabPanel(tab, Modifier.fillMaxSize()) { shownTab, active ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (shownTab == 0) fieldContent()
                 else Crossfade(targetState = styleIndex, animationSpec = tween(transitionMillis), label = "editor style") { selectedIndex ->
-                val current = selectedIndex == styleIndex && tab == 1
+                val current = active && selectedIndex == styleIndex && tab == 1
                 Box(Modifier.fillMaxSize().semantics { if (!current) hideFromAccessibility() }, contentAlignment = Alignment.Center) {
                 if (selectedIndex == StyleSetting.entries.size) {
                     FontControl(state, { if (current) onImportFont() }, enabled = !state.busy && current)
@@ -278,6 +281,8 @@ private fun EditorInspector(
                         setting.minimum..setting.maximum, setting.value(CardStyle()), stringResource(setting.label),
                         styleValue(setting.percentage, value),
                         styleValue(setting.percentage, setting.maximum), !state.busy && current, Modifier.fillMaxWidth())
+                }
+                }
                 }
                 }
                 }

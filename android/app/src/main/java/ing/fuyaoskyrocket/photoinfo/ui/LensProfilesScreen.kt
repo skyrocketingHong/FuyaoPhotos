@@ -6,7 +6,9 @@ import android.net.Uri
 import android.provider.Settings
 import android.os.SystemClock
 import android.content.pm.PackageManager
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -15,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import ing.fuyaoskyrocket.photoinfo.ui.components.rememberConfirmedBack
+import ing.fuyaoskyrocket.photoinfo.ui.components.isVisibleLensName
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.*
@@ -27,6 +30,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
@@ -66,7 +71,8 @@ internal val ProfilesSaver = Saver<List<LensProfile>, ArrayList<String>>(
 
 @Composable
 fun LensProfilesScreen(initial:List<LensProfile>,exifModelHint:String="",editedFields:List<String>?,onEditConsumed:()->Unit,
-    onEdit:(LensProfile)->Unit,onBack:()->Unit,onSave:(List<LensProfile>)->Unit) {
+    onEdit:(LensProfile, Boolean)->Unit,onBack:()->Unit,onSave:(List<LensProfile>)->Unit,
+    nameTransition: @Composable (String) -> Modifier) {
     val motionEnabled = LocalPhotoMotionEnabled.current
     var profiles by rememberSaveable(stateSaver=ProfilesSaver) { mutableStateOf(initial) }
     var departing by remember { mutableStateOf(emptyList<DepartingLens>()) }
@@ -194,7 +200,7 @@ fun LensProfilesScreen(initial:List<LensProfile>,exifModelHint:String="",editedF
                                         FuyaoIconButton(R.drawable.ic_plus, stringResource(R.string.configure_lens), { menu = true }, enabled = productName != null)
                                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
                                             DropdownMenuItem(text = { Text(stringResource(R.string.add_lens)) }, enabled = profiles.size < 64,
-                                                onClick = { menu = false; onEdit(draft(hardware)) })
+                                                onClick = { menu = false; onEdit(draft(hardware), false) })
                                             profiles.filter { it.hardwareDevice.isBlank() && LensBindings.isCurrent(it, hardwareDevice, aliases) }.forEach { profile ->
                                                 DropdownMenuItem(text = { Text(stringResource(R.string.link_existing_lens, profile.name)) },
                                                     enabled = LensBindings.compatible(profile, hardware, false), onClick = {
@@ -218,21 +224,23 @@ fun LensProfilesScreen(initial:List<LensProfile>,exifModelHint:String="",editedF
             FuyaoFormSection(stringResource(R.string.saved_profiles)) {
                 Text(stringResource(R.string.no_lens_profiles), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = { onEdit(draft()) }, enabled = productName != null) { Text(stringResource(R.string.add_lens)) }
+                TextButton(onClick = { onEdit(draft(), false) }, enabled = productName != null) { Text(stringResource(R.string.add_lens)) }
             }
         }
         LensBindings.groups(displayedProfiles, hardwareDevice, aliases).forEachIndexed { groupIndex, group ->
             val model = group.model
             val lenses = group.profiles
             val expanded = model in expandedDevices
+            val rowOrder = lenses.map(LensProfile::id)
             item(key = "device-$model") {
                 val expandedLabel = stringResource(if (expanded) R.string.lens_group_expanded else R.string.lens_group_collapsed)
                 val rotation by animateFloatAsState(if (expanded) 90f else 0f,
                     animationSpec = if (motionEnabled) tween(180) else snap(), label = "lensDisclosure")
                 FuyaoFormSection(title = if (groupIndex == 0) stringResource(R.string.saved_profiles) else null,
-                    modifier = if (motionEnabled) Modifier.animateItem(placementSpec = tween(200)) else Modifier,
+                    modifier = if (motionEnabled) Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null,
+                        placementSpec = tween(PhotoMotionTokens.containerMillis, easing = TabTravelEasing)) else Modifier,
                     contentPadding = PaddingValues(horizontal = FuyaoSpacing.xs, vertical = FuyaoSpacing.small), verticalSpacing = 0.dp) {
-                    Column(if (motionEnabled) Modifier.animateContentSize(tween(200)) else Modifier) {
+                    Column {
                         if (groupIndex == 0 && duplicateBindings) Text(stringResource(R.string.duplicate_lens_binding),
                             Modifier.padding(horizontal = 16.dp, vertical = FuyaoSpacing.small), color = MaterialTheme.colorScheme.error)
                         ListItem(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) {
@@ -244,7 +252,10 @@ fun LensProfilesScreen(initial:List<LensProfile>,exifModelHint:String="",editedF
                             supportingContent = { Text(if (lenses.size == 1) stringResource(R.string.lens_group_one)
                                 else stringResource(R.string.lens_group_count, lenses.size)) },
                             trailingContent = { Icon(painterResource(R.drawable.ic_chevron), null, Modifier.rotate(rotation)) })
-                        if (expanded) {
+                        AnimatedVisibility(expanded,
+                            enter = fadeIn(tween(PhotoMotionTokens.reducedFadeMillis, if (motionEnabled) 120 else 0)),
+                            exit = fadeOut(tween(if (motionEnabled) 90 else PhotoMotionTokens.reducedFadeMillis))) {
+                            Column(if (expanded) Modifier else Modifier.inactiveTransitionContent()) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(FuyaoSpacing.small)) {
                                 if (LensProfile.normalize(group.device) != model) Text(lenses.first().exifModel,
@@ -256,12 +267,16 @@ fun LensProfilesScreen(initial:List<LensProfile>,exifModelHint:String="",editedF
                             }
                             lenses.forEach { profile ->
                                 key(profile.id) {
+                                    var nameCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
                                     DissolvingRow(removed = profiles.none { it.id == profile.id },
                                         onFinished = { departing = departing.filterNot { it.profile.id == profile.id } }) {
-                                    Column {
+                                    Column(Modifier.animateRowPosition(rowOrder, PhotoMotionTokens.containerMillis)) {
                                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                                     ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                        headlineContent = { Text(profile.name, style = MaterialTheme.typography.titleMedium) },
+                                        headlineContent = {
+                                            Text(profile.name, Modifier.onGloballyPositioned { nameCoordinates = it }
+                                                .then(nameTransition(profile.id)), style = MaterialTheme.typography.titleMedium)
+                                        },
                                         supportingContent = {
                                             Column(verticalArrangement = Arrangement.spacedBy(FuyaoSpacing.xs)) {
                                                 val low = MetadataFormatting.number(profile.equivalentMin, 2)
@@ -282,12 +297,15 @@ fun LensProfilesScreen(initial:List<LensProfile>,exifModelHint:String="",editedF
                                             }
                                         },
                                         trailingContent = { Row(verticalAlignment = Alignment.CenterVertically) {
-                                            FuyaoIconButton(R.drawable.ic_edit, stringResource(R.string.lens_action, stringResource(R.string.edit_lens), profile.name), { onEdit(profile) })
+                                            FuyaoIconButton(R.drawable.ic_edit, stringResource(R.string.lens_action, stringResource(R.string.edit_lens), profile.name), {
+                                                onEdit(profile, profile.name.isNotBlank() && nameCoordinates?.isVisibleLensName() == true)
+                                            })
                                             FuyaoIconButton(R.drawable.ic_delete, stringResource(R.string.lens_action, stringResource(R.string.delete_lens), profile.name), { remove(profile) })
                                         } })
                                     }
                                     }
                                 }
+                            }
                             }
                         }
                     }
@@ -312,7 +330,7 @@ fun LensProfilesScreen(initial:List<LensProfile>,exifModelHint:String="",editedF
     FuyaoScaffold(stringResource(R.string.lens_profiles),onBack=requestBack,
         snackbarHost={ SnackbarHost(snackbar, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) },
         actions={
-            FuyaoAppBarAction(R.drawable.ic_plus,stringResource(R.string.add_lens),{ onEdit(draft()) },enabled=profiles.size<64&&productName!=null)
+            FuyaoAppBarAction(R.drawable.ic_plus,stringResource(R.string.add_lens),{ onEdit(draft(), false) },enabled=profiles.size<64&&productName!=null)
             TextButton(onClick={ onSave(profiles) },enabled=!duplicateBindings) { Text(stringResource(R.string.save_profiles)) }
         }) { padding ->
         FuyaoAdaptivePage(padding,contentUnderTopEdge=true,

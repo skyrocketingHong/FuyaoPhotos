@@ -51,11 +51,11 @@ fun SavingSymbol(active: Boolean, modifier: Modifier = Modifier, completed: Int?
 
 @Composable
 fun SaveProgressAction(label: String, saving: Boolean, completed: Int, total: Int,
-    enabled: Boolean, onClick: () -> Unit) {
+    enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val count = completed.coerceIn(0, maxOf(1, total))
     val showsCount = saving && (total > 1 || !LocalPhotoMotionEnabled.current)
     val progress = stringResource(R.string.save_progress, count, maxOf(1, total))
-    IconButton(onClick, enabled = enabled && !saving, modifier = Modifier.size(56.dp).semantics {
+    IconButton(onClick, enabled = enabled && !saving, modifier = modifier.size(56.dp).semantics {
         contentDescription = label
         if (saving) {
             stateDescription = progress

@@ -73,9 +73,12 @@ fun PhotoMetadataScreen(photo: OriginalPhoto?, photos: List<PhotoPageItem>, phot
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (editing) FuyaoPageColumn(Modifier.weight(1f), topInset = 0.dp) { MetadataEditPanel(photo, edit, sourceBusy = busy) }
-                        else PhotoInfoContent(photo, controls, hdrAvailable, busy, Modifier.weight(1f),
-                            topInset = 0.dp, display = PhotoInfoDisplay.FACTS)
+                        FuyaoTabPanel(if (editing) 1 else 0, Modifier.weight(1f).fillMaxWidth()) { tab, active ->
+                            if (tab == 1) FuyaoPageColumn(Modifier.fillMaxSize(), topInset = 0.dp) {
+                                MetadataEditPanel(photo, edit, sourceBusy = busy, active = active)
+                            } else PhotoInfoContent(photo, controls, hdrAvailable, busy || !active, Modifier.fillMaxSize(),
+                                topInset = 0.dp, display = PhotoInfoDisplay.FACTS)
+                        }
                     }
                 })
             }

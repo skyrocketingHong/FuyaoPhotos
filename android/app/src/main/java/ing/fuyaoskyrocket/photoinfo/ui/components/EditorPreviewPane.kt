@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -23,9 +24,11 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun EditorPreviewPane(state:EditorState,onSelectPhoto:(Int)->Unit,original:Boolean,onOriginal:()->Unit,
-    onEnlarge:()->Unit,motion:MotionClipSource?,showHdr:Boolean,hdrEnabled:Boolean,hdrAvailable:Boolean,onHdr:()->Unit,
+    onEnlarge:(Boolean)->Unit,motion:MotionClipSource?,showHdr:Boolean,hdrEnabled:Boolean,hdrAvailable:Boolean,onHdr:()->Unit,
     onClose:()->Unit,closeEnabled:Boolean,
+    fullscreenFocus: FocusRequester,
     modifier:Modifier=Modifier,bottomSafe:Boolean=false,editingText:Boolean=false,
+    photoTransition: Modifier = Modifier,
     actions:@Composable RowScope.()->Unit={}) {
     val photoId=state.photos.getOrNull(state.photoIndex)?.id
     var playing by remember(photoId) { mutableStateOf(false) }
@@ -69,7 +72,7 @@ fun EditorPreviewPane(state:EditorState,onSelectPhoto:(Int)->Unit,original:Boole
                     if(page==state.photoIndex)PendingPhotoEffect(updating,Modifier.fillMaxSize()) {
                         val displayed = if(original && !state.exporting)state.original else state.preview
                         PhotoPreview(displayed,Modifier.fillMaxSize().photoDissolveSource("cards-photo", displayed),
-                            showsBackdrop=false,original=original)
+                            showsBackdrop=false,original=original,photoModifier=photoTransition)
                         if(playing && motion!=null)MotionPhotoPreview(motion,Modifier.fillMaxSize(),
                             onFinished={ playing=false },onError={ playing=false;playbackError=true })
                     } else Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
@@ -111,9 +114,13 @@ fun EditorPreviewPane(state:EditorState,onSelectPhoto:(Int)->Unit,original:Boole
             add(EditorToolAction(EditorTool.CLOSE, R.drawable.ic_close, stringResource(R.string.close_photo),
                 enabled = closeEnabled) { playing = false; onClose() })
             add(EditorToolAction(EditorTool.FULLSCREEN, R.drawable.ic_expand, stringResource(R.string.enlarge),
-                enabled = state.preview != null && !state.busy) { playing = false; onEnlarge() })
+                enabled = state.preview != null && !state.busy) {
+                val fittedStill = !playing
+                playing = false
+                onEnlarge(fittedStill)
+            })
         }
-        EditorActionStrip(tools, primaryActions = actions)
+        EditorActionStrip(tools, fullscreenFocus, primaryActions = actions)
     })
     if(playbackError)AlertDialog(onDismissRequest={ playbackError=false },title={ Text(stringResource(R.string.motion_playback_title)) },
         text={ Text(stringResource(R.string.motion_playback_error)) },confirmButton={ TextButton(onClick={ playbackError=false }) { Text(stringResource(R.string.close)) } })

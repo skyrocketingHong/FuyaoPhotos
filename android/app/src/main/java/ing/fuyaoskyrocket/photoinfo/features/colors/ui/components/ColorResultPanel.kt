@@ -26,10 +26,7 @@ internal fun ColorResultPanel(bitmap: Bitmap?, sampledColor: SampledColor?, phot
         sampledColor?.sourceColorSpaceName ?: photoColorInfo?.colorSpaceName ?: sourceProfile.orEmpty())) +
         ColorValueTab.entries.take(7).map { stringResource(it.labelResource) }
     val referenceLabels = ColorValueTab.entries.drop(7).map { stringResource(it.labelResource) }
-    val labels = if (group == 0) valueLabels else referenceLabels
     val selected = if (group == 0) valueIndex else referenceIndex
-    val selectedTab = if (group == 1) referenceIndex + 7 else valueIndex - 1
-    val select: (Int) -> Unit = { if (group == 0) valueIndex = it else referenceIndex = it }
 
     BoxWithConstraints(modifier) {
         val compact = maxHeight - LocalBottomNavigationInset.current < 240.dp || maxWidth < 320.dp || LocalDensity.current.fontScale > 1.6f
@@ -46,12 +43,26 @@ internal fun ColorResultPanel(bitmap: Bitmap?, sampledColor: SampledColor?, phot
                         group = nextGroup
                         if (nextGroup == 0) valueIndex = index else referenceIndex = index
                     }
-                    else key(group) { CyclicItemSelector(labels, selected, true, Modifier.fillMaxSize(), select) }
+                    else FuyaoTabPanel(group, Modifier.fillMaxSize()) { shown, active ->
+                        CyclicItemSelector(if (shown == 0) valueLabels else referenceLabels,
+                            if (shown == 0) valueIndex else referenceIndex, active, Modifier.fillMaxSize()) { index ->
+                            if (shown == group) {
+                                if (shown == 0) valueIndex = index else referenceIndex = index
+                            }
+                        }
+                    }
                 }
-                FuyaoPageColumn(Modifier.weight(.66f).fillMaxHeight(), topInset = 0.dp, horizontalPadding = 0.dp) {
-                    if (selectedTab < 0) SourceColorContent(sampledColor)
-                    else ColorValueContent(selectedTab, sampledColor)
-                    SampleSummary(sampledColor, photoColorInfo)
+                val results: @Composable (Int) -> Unit = { shown ->
+                    val selectedTab = if (shown == 1) referenceIndex + 7 else valueIndex - 1
+                    FuyaoPageColumn(Modifier.fillMaxSize(), topInset = 0.dp, horizontalPadding = 0.dp) {
+                        if (selectedTab < 0) SourceColorContent(sampledColor)
+                        else ColorValueContent(selectedTab, sampledColor)
+                        SampleSummary(sampledColor, photoColorInfo)
+                    }
+                }
+                Box(Modifier.weight(.66f).fillMaxHeight()) {
+                    if (compact) results(group)
+                    else FuyaoTabPanel(group, Modifier.fillMaxSize()) { shown, _ -> results(shown) }
                 }
             }
         }

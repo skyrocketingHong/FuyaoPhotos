@@ -3,6 +3,10 @@ nonisolated public enum PhotoMotionTokens {
     public static let controlMillis: Int = 180
     public static let progressMillis: Int = 200
     public static let containerMillis: Int = 300
+    public static let fullscreenMillis: Int = 520
+    public static let lensNameMillis: Int = 480
+    public static let tabMillis: Int = 420
+    public static let reducedFadeMillis: Int = 150
     public static let themeMillis: Int = 360
     public static let dissolveMillis: Int = 640
     public static let rotationMillis: Int = 1500

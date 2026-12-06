@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -31,6 +33,7 @@ internal data class EditorToolAction(
 @Composable
 internal fun EditorActionStrip(
     tools: List<EditorToolAction>,
+    fullscreenFocus: FocusRequester,
     primaryActions: @Composable RowScope.() -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -43,7 +46,8 @@ internal fun EditorActionStrip(
         LaunchedEffect(overflowEnabled) { if (!overflowEnabled) menuOpen = false }
         @Composable fun action(item: EditorToolAction) {
             if (item.checked != null) PreviewMediaButton(item.icon, item.label, item.checked, item.onClick, item.enabled)
-            else FuyaoIconButton(item.icon, item.label, item.onClick, item.enabled)
+            else FuyaoIconButton(item.icon, item.label, item.onClick, item.enabled,
+                if (item.tool == EditorTool.FULLSCREEN) Modifier.focusRequester(fullscreenFocus) else Modifier)
         }
         Row(
             Modifier.then(if (layout.scrolls) Modifier.horizontalScroll(scroll) else Modifier),
@@ -59,7 +63,8 @@ internal fun EditorActionStrip(
             }
             if (layout.hasOverflow) Box {
                 FuyaoIconButton(R.drawable.ic_more, stringResource(R.string.photo_tools),
-                    { menuOpen = true }, enabled = overflowEnabled)
+                    { menuOpen = true }, enabled = overflowEnabled,
+                    modifier = if (EditorTool.FULLSCREEN in inlineTools) Modifier else Modifier.focusRequester(fullscreenFocus))
                 DropdownMenu(menuOpen && overflowEnabled, { menuOpen = false }) {
                     overflowTools.forEach { item ->
                         DropdownMenuItem(

@@ -1,9 +1,14 @@
 package ing.fuyaoskyrocket.photoinfo.ui
 
 import ing.fuyaoskyrocket.photoinfo.ui.components.rememberConfirmedBack
+import ing.fuyaoskyrocket.photoinfo.ui.components.isVisibleLensName
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
@@ -11,19 +16,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ing.fuyaoskyrocket.photoinfo.R
 import ing.fuyaoskyrocket.photoinfo.domain.lens.LensProfile
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.*
 
 @Composable
-fun LensEditScreen(lens:LensProfile,onBack:()->Unit,onSave:(LensProfile)->Unit,currentExifModel:String="") {
+fun LensEditScreen(lens:LensProfile,onBack:()->Unit,onSave:(LensProfile)->Unit,currentExifModel:String="",
+    nameTransition: Modifier = Modifier) {
     fun number(value:Double?)=value?.takeIf { it>0 }?.toString().orEmpty()
     val scope = rememberCoroutineScope()
     var readingProduct by remember { mutableStateOf(false) }
@@ -64,7 +77,8 @@ fun LensEditScreen(lens:LensProfile,onBack:()->Unit,onSave:(LensProfile)->Unit,c
             if(lens.cameraId.isNotBlank()) Text(stringResource(
                 if(lens.hardwareDevice == ing.fuyaoskyrocket.photoinfo.data.camera.LocalCameraDevice.hardwareKey) R.string.bound_camera_id else R.string.lens_hardware_id_hint,
                 lens.cameraId),style=MaterialTheme.typography.bodySmall)
-            OutlinedTextField(name,{ if(it.length<=256)name=it },Modifier.fillMaxWidth(),label={ Text(stringResource(R.string.profile_name)) },maxLines=3)
+            LensNameField(name, { if (it.length <= 256) name = it },
+                if (name == lens.name) nameTransition else Modifier)
             val megapixelsInvalid = originalMegapixels.isNotBlank() && originalMegapixels.toDoubleOrNull()?.let { it.isFinite() && it > 0 && it <= 1000 } != true
             OutlinedTextField(originalMegapixels,{ if(it.length<=32)originalMegapixels=it },Modifier.fillMaxWidth(),
                 label={ Text(stringResource(R.string.lens_original_megapixels)) },singleLine=true,
@@ -116,6 +130,51 @@ fun LensEditScreen(lens:LensProfile,onBack:()->Unit,onSave:(LensProfile)->Unit,c
                     rangeContent()
                 }
             })
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LensNameField(value: String, onValueChange: (String) -> Unit, nameTransition: Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val colors = OutlinedTextFieldDefaults.colors()
+    val focused by interaction.collectIsFocusedAsState()
+    val defaultStyle = LocalTextStyle.current
+    val textColor = defaultStyle.color.takeOrElse { if (focused) colors.focusedTextColor else colors.unfocusedTextColor }
+    val labelLineHeight = MaterialTheme.typography.bodySmall.lineHeight
+    val labelInset = with(LocalDensity.current) {
+        (if (labelLineHeight.isSp) labelLineHeight else 16.sp).toDp() / 2
+    }
+    var nameVisible by remember { mutableStateOf(false) }
+    CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+                .padding(top = labelInset)
+                .defaultMinSize(OutlinedTextFieldDefaults.MinWidth, OutlinedTextFieldDefaults.MinHeight),
+            textStyle = defaultStyle.merge(TextStyle(color = textColor)),
+            cursorBrush = SolidColor(colors.cursorColor),
+            interactionSource = interaction,
+            maxLines = 3,
+            decorationBox = { input ->
+                OutlinedTextFieldDefaults.DecorationBox(
+                    value = value,
+                    innerTextField = {
+                        Box(Modifier.onGloballyPositioned { nameVisible = it.isVisibleLensName() }
+                            .then(if (nameVisible) nameTransition else Modifier), propagateMinConstraints = true) {
+                            input()
+                        }
+                    },
+                    enabled = true,
+                    singleLine = false,
+                    visualTransformation = VisualTransformation.None,
+                    interactionSource = interaction,
+                    label = { Text(stringResource(R.string.profile_name)) },
+                    colors = colors,
+                )
+            },
+        )
     }
 }
 

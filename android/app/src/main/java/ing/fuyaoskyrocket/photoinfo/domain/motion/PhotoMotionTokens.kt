@@ -5,6 +5,10 @@ object PhotoMotionTokens {
     const val controlMillis = 180
     const val progressMillis = 200
     const val containerMillis = 300
+    const val fullscreenMillis = 520
+    const val lensNameMillis = 480
+    const val tabMillis = 420
+    const val reducedFadeMillis = 150
     const val themeMillis = 360
     const val dissolveMillis = 640
     const val rotationMillis = 1500
