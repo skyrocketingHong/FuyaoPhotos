@@ -6,13 +6,16 @@ import PhotoMapCore
 struct MapContainerView: View {
     let session: MapSession
     let scope: Namespace.ID
+    let markerTransition: Namespace.ID
+    let onMarkerSelected: (MapPresentation, PresentedMapCluster.ID, CGRect?) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             if session.phase == .ready {
-                MapCanvas(session: session, scope: scope)
+                MapCanvas(session: session, scope: scope, markerTransition: markerTransition,
+                          onMarkerSelected: onMarkerSelected)
                     .transition(.opacity)
                 MapStatusOverlay(session: session)
             } else {
@@ -29,6 +32,8 @@ struct MapContainerView: View {
 private struct MapCanvas: View {
     @Bindable var session: MapSession
     let scope: Namespace.ID
+    let markerTransition: Namespace.ID
+    let onMarkerSelected: (MapPresentation, PresentedMapCluster.ID, CGRect?) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var heatmap = HeatmapSurface()
@@ -47,7 +52,8 @@ private struct MapCanvas: View {
                     )
                     .transition(.opacity)
                 } else {
-                    PhotoClusterMap(session: session, scope: scope)
+                    PhotoClusterMap(session: session, scope: scope, markerTransition: markerTransition,
+                                    onMarkerSelected: onMarkerSelected)
                         .safeAreaPadding(controlsInsets)
                         .ignoresSafeArea(.container)
                         .transition(.opacity)
@@ -55,7 +61,7 @@ private struct MapCanvas: View {
             }
         }
         .overlay(alignment: .top) {
-            MapHeader(count: session.hasQueryResult ? session.visiblePhotoCount : nil,
+            MapHeader(count: session.displayedPhotoCount, countIsCurrent: session.hasQueryResult,
                       reservesNativeScale: reservesNativeScale) {
                 if session.displayMode == .heatmap {
                     HeatmapControls(map: heatmap.map, options: session.options)
@@ -87,44 +93,65 @@ private struct MapCanvas: View {
 private struct PhotoClusterMap: View {
     @Bindable var session: MapSession
     let scope: Namespace.ID
+    let markerTransition: Namespace.ID
+    let onMarkerSelected: (MapPresentation, PresentedMapCluster.ID, CGRect?) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var presented: [PresentedMapCluster] = []
+    @State private var lastYearPresentationRevision: UInt64 = 0
+#if os(macOS)
+    private let yearTransitionDuration = 0.2
+#else
+    private let yearTransitionDuration = 0.28
+#endif
 
     var body: some View {
-        Map(position: $session.cameraPosition, scope: scope) {
-            if session.location.authorized { UserAnnotation() }
-            ForEach(presented) { entry in
-                Annotation("", coordinate: CLLocationCoordinate2D(latitude: entry.cluster.latitude,
-                    longitude: entry.cluster.longitude), anchor: entry.mode == .photo ? .center : .bottom) {
-                    Button { session.select(entry.cluster) } label: {
-                        AnimatedMapAnnotation(entry: entry, indexVersion: session.library.indexVersion,
-                            thumbnails: session.library.thumbnails)
+        MapReader { proxy in
+            Map(position: $session.cameraPosition, scope: scope) {
+                if session.location.authorized { UserAnnotation() }
+                ForEach(presented) { entry in
+                    let coordinate = CLLocationCoordinate2D(latitude: entry.cluster.latitude, longitude: entry.cluster.longitude)
+                    let canOpen = session.hasQueryResult && entry.removalTime == nil
+                    Annotation("", coordinate: coordinate, anchor: entry.mode == .photo ? .center : .bottom) {
+                        Button {
+                            let frame = proxy.convert(coordinate, to: .named(markerTransition)).map { point in
+                                markerFrame(entry, at: point)
+                            }
+                            if let selection = session.select(entry.cluster) {
+                                onMarkerSelected(selection, entry.id, frame)
+                            }
+                        } label: { marker(entry, canOpen: canOpen) }
+                        .buttonStyle(.plain)
+                        .disabled(!canOpen)
+                        .accessibilityHidden(!canOpen)
+                        .accessibilityLabel(Text("map.cluster.open \(entry.cluster.count)"))
                     }
-                    .buttonStyle(.plain)
-                    .disabled(entry.removalTime != nil)
-                    .accessibilityHidden(entry.removalTime != nil)
-                    .accessibilityLabel(Text("map.cluster.open \(entry.cluster.count)"))
                 }
             }
+            .mapStyle(session.options.swiftUIStyle)
+            .mapControls { }
+            .onMapCameraChange(frequency: .onEnd) { context in
+                guard session.displayMode != .heatmap else { return }
+                session.cameraDidSettle(context.region, camera: context.camera)
+            }
         }
-        .mapStyle(session.options.swiftUIStyle)
-        .mapControls { }
-        .onMapCameraChange(frequency: .onEnd) { context in
+        .task(id: MapClusterDisplaySnapshot(clusters: session.clusters, mode: session.displayMode,
+            reduceMotion: reduceMotion, yearPresentationRevision: session.yearPresentationRevision)) {
             guard session.displayMode != .heatmap else { return }
-            session.cameraDidSettle(context.region, camera: context.camera)
-        }
-        .task(id: MapClusterDisplaySnapshot(clusters: session.clusters, mode: session.displayMode, reduceMotion: reduceMotion)) {
-            guard session.displayMode != .heatmap else { return }
+            let yearChanged = !presented.isEmpty && lastYearPresentationRevision != session.yearPresentationRevision
+            lastYearPresentationRevision = session.yearPresentationRevision
             let next = session.clusters.map { PresentedMapCluster(cluster: $0, mode: session.displayMode) }
             let keys = Set(next.map(\.id))
             let now = ContinuousClock.now
-            let retired = reduceMotion ? [] : presented.compactMap { previous -> PresentedMapCluster? in
+            let exitMillis = reduceMotion ? 150 : 200
+            let retired = presented.compactMap { previous -> PresentedMapCluster? in
                 guard !keys.contains(previous.id) else { return nil }
                 var entry = previous
-                entry.removalTime = entry.removalTime ?? now.advanced(by: .milliseconds(200))
+                entry.removalTime = entry.removalTime ?? now.advanced(by: .milliseconds(exitMillis))
                 return entry.removalTime! > now ? entry : nil
             }
-            presented = retired + next
+            withAnimation(yearChanged && !reduceMotion ? .easeInOut(duration: yearTransitionDuration) : nil) {
+                presented = retired + next
+            }
             while let deadline = presented.compactMap(\.removalTime).min() {
                 do { try await ContinuousClock().sleep(until: deadline) }
                 catch { return }
@@ -133,6 +160,24 @@ private struct PhotoClusterMap: View {
                 presented.removeAll { $0.removalTime.map { $0 <= currentTime } == true }
             }
         }
+    }
+    private func markerFrame(_ entry: PresentedMapCluster, at point: CGPoint) -> CGRect {
+        let size = entry.mode == .photo ? CGSize(width: 64, height: 64) : CGSize(width: 48, height: 56)
+        return CGRect(x: point.x - size.width / 2,
+                      y: point.y - size.height * (entry.mode == .photo ? 0.5 : 1),
+                      width: size.width, height: size.height)
+    }
+
+    @ViewBuilder private func marker(_ entry: PresentedMapCluster, canOpen: Bool) -> some View {
+        let marker = AnimatedMapAnnotation(entry: entry, indexVersion: session.library.indexVersion,
+                                           thumbnails: session.library.thumbnails)
+#if os(iOS)
+        if canOpen && !reduceMotion {
+            marker.matchedTransitionSource(id: entry.id, in: markerTransition)
+        } else { marker }
+#else
+        marker
+#endif
     }
 }
 

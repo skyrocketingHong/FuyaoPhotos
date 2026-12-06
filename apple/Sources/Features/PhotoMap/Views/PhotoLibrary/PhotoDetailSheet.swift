@@ -41,11 +41,17 @@ struct PhotoDetailContent: View {
     let thumbnails: PhotoThumbnailStore
     let indexVersion: UInt64
     let addCard: (String) -> Void
+    var openingThumbnail: NativeImage? = nil
     @State private var document: CardDocument?
     @State private var failed = false
     @State private var attempt = 0
     @State private var cannotOpenPhotos = false
     @State private var summaryState = OriginalSummaryState()
+    @State private var renderedOriginal = false
+#if os(macOS)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var thumbnailPresented = false
+#endif
 
     var body: some View {
         content
@@ -59,7 +65,25 @@ struct PhotoDetailContent: View {
             let metrics = PhotoPreviewMetrics(available: geometry.size)
             InlinePhotoPreviewPage(sourceURL: document?.sourceURL, metrics: metrics,
                 imageAspectRatio: CGFloat(location.asset.pixelWidth) / CGFloat(max(1, location.asset.pixelHeight))) {
-                summaryMedia
+                ZStack {
+                    if let openingThumbnail, !renderedOriginal, !failed {
+                        let image = NativePhotoImage(image: openingThumbnail).scaledToFit()
+                            .accessibilityHidden(true)
+#if os(macOS)
+                        image
+                            .offset(y: thumbnailPresented || reduceMotion ? 0 : 8)
+                            .opacity(thumbnailPresented ? 1 : 0)
+                            .onAppear {
+                                let animation = reduceMotion ? .easeOut(duration: 0.15) :
+                                    Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.32)
+                                withAnimation(animation) { thumbnailPresented = true }
+                            }
+#else
+                        image
+#endif
+                    }
+                    summaryMedia
+                }
                     .photoDevelopEffect()
             } accessories: {
                 summaryActions(metrics: metrics)
@@ -71,7 +95,7 @@ struct PhotoDetailContent: View {
 
     @ViewBuilder private var summaryMedia: some View {
         if let document {
-            OriginalSummaryPhoto(document: document, state: summaryState)
+            OriginalSummaryPhoto(document: document, state: summaryState) { renderedOriginal = true }
         } else if location.asset.mediaType == .video {
             LibraryVideoPreview(asset: location.asset)
         } else if failed {

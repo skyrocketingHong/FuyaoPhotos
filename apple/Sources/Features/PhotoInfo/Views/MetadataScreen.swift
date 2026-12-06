@@ -38,7 +38,6 @@ struct MetadataScreen: View {
                             })
                     } content: {
                         detailsForm(document)
-                            .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: mode)
                     }
                 } else {
                     PhotoImportPage(title: "metadata.intro.title", description: "metadata.intro.description", symbol: "info.circle", busy: session.busy) {
@@ -184,15 +183,22 @@ struct MetadataScreen: View {
     private func detailsForm(_ document: CardDocument) -> some View {
         VStack(spacing: 0) {
             modeControls
-            Form { details(document) }
-                .photoPageForm()
-                .scrollContentBackground(.hidden)
-                .contentMargins(.top, 0, for: .scrollContent)
-                .clipped()
+            SegmentedContent(showsTrailing: mode == .edit) {
+                contentsForm(document, mode: .view)
+            } trailing: {
+                contentsForm(document, mode: .edit)
+            }
         }
     }
 
-    @ViewBuilder private func details(_ document: CardDocument) -> some View {
+    private func contentsForm(_ document: CardDocument, mode: Mode) -> some View {
+        Form { details(document, mode: mode) }
+            .photoPageForm()
+            .scrollContentBackground(.hidden)
+            .contentMargins(.top, 0, for: .scrollContent)
+    }
+
+    @ViewBuilder private func details(_ document: CardDocument, mode: Mode) -> some View {
         if mode == .view {
             PhotoDetailInformation(asset: CardPhotoLibrary.asset(document.assetIdentifier), document: document,
                                    coordinate: document.location?.coordinate)

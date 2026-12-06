@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MapHeader<Controls: View>: View {
     let count: Int?
+    var countIsCurrent = true
     var reservesNativeScale = false
     @ViewBuilder var controls: Controls
 
@@ -10,6 +11,7 @@ struct MapHeader<Controls: View>: View {
             if let count {
                 MapPhotoCountBadge(count: count)
                     .layoutPriority(1)
+                    .accessibilityHidden(!countIsCurrent)
             }
             Spacer(minLength: 8)
             HStack(alignment: .center, spacing: 8) { controls }
@@ -33,8 +35,8 @@ struct MapPhotoCountBadge: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .allowsTightening(true)
-                .contentTransition(.numericText(value: Double(count)))
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: count)
+                .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(count)))
+                .animation(.easeOut(duration: reduceMotion ? 0.15 : 0.2), value: count)
             Text(verbatim: String.localized("photo.count.unit"))
                 .font(.caption2)
                 .foregroundStyle(.secondary)

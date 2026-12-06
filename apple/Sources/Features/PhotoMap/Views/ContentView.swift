@@ -76,26 +76,30 @@ struct ContentView: View {
 
 struct PhotoMapScreen: View {
     @Namespace private var mapScope
+    @Namespace private var markerTransition
+    @State private var markerOrigin: MapMarkerOrigin?
     @State private var session = MapSession()
     @State private var showingOptions = false
     @State private var showingModes = false
     @State private var showingExport = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var editAfterDismiss: [String]?
-    @State private var availableWidth: CGFloat = 0
+    @State private var availableSize: CGSize = .zero
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var clusterNavigationPath: [PhotoLocation] = []
     @Environment(PhotoWorkspace.self) private var workspace
 
     @MainActor init(session: MapSession? = nil) { _session = State(initialValue: session ?? MapSession()) }
 
-    private var showsSelectionPane: Bool { availableWidth >= 900 }
-    private var selectionPaneWidth: CGFloat { min(420, max(320, availableWidth * 0.34)) }
+    private var showsSelectionPane: Bool { availableSize.width >= 900 }
+    private var selectionPaneWidth: CGFloat { min(420, max(320, availableSize.width * 0.34)) }
 
     var body: some View {
         @Bindable var session = session
         NavigationStack {
             HStack(spacing: 0) {
-                MapContainerView(session: session, scope: mapScope)
+                MapContainerView(session: session, scope: mapScope, markerTransition: markerTransition,
+                                 onMarkerSelected: recordMarkerSelection)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 #if !os(macOS)
                     .overlay(alignment: .bottomTrailing) {
@@ -124,10 +128,12 @@ struct PhotoMapScreen: View {
                         .frame(width: selectionPaneWidth)
                         .frame(maxHeight: .infinity)
                         .background(.regularMaterial)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                        .transition(selectionPaneTransition(for: presentation))
                 }
             }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: session.presentation?.id)
+            .coordinateSpace(.named(markerTransition))
+            .animation(reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.2),
+                       value: session.presentation?.id)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if session.phase == .loading {
                     PhotoPageIntro(title: "tab.map", description: "map.intro.description", symbol: "map")
@@ -137,7 +143,7 @@ struct PhotoMapScreen: View {
                         .padding(.top, 8)
                 }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { availableSize = $0 }
 #if !os(macOS)
             .toolbarVisibility(.hidden, for: .navigationBar)
 #else
@@ -181,6 +187,18 @@ struct PhotoMapScreen: View {
         ), onDismiss: {
             if let ids = editAfterDismiss { editAfterDismiss = nil; workspace.editPhotos(ids) }
         }) { presentation in
+            selectionSheet(for: presentation)
+        }
+    }
+
+    private func recordMarkerSelection(_ presentation: MapPresentation,
+                                       _ marker: PresentedMapCluster.ID, _ frame: CGRect?) {
+        markerOrigin = MapMarkerOrigin(presentationID: presentation.id, markerID: marker,
+                                       frame: frame, shellSize: availableSize)
+    }
+
+    @ViewBuilder private func selectionSheet(for presentation: MapPresentation) -> some View {
+        let sheet = Group {
             switch presentation {
             case .photo(let location):
                 PhotoDetailSheet(location: location, thumbnails: session.library.thumbnails,
@@ -190,6 +208,35 @@ struct PhotoMapScreen: View {
                                   navigationPath: $clusterNavigationPath)
             }
         }
+#if os(iOS)
+        if #available(iOS 27, *), reduceMotion {
+            sheet.navigationTransition(.crossFade)
+        } else if !reduceMotion, let origin = markerOrigin, origin.presentationID == presentation.id,
+                  origin.isVisible(in: availableSize) {
+            sheet.navigationTransition(.zoom(sourceID: origin.markerID, in: markerTransition))
+        } else { sheet }
+#else
+        sheet
+#endif
+    }
+
+    private func selectionPaneTransition(for presentation: MapPresentation) -> AnyTransition {
+        if reduceMotion { return .opacity }
+        guard let origin = markerOrigin, origin.presentationID == presentation.id,
+              origin.isVisible(in: availableSize), let frame = origin.frame else {
+            return .move(edge: .trailing).combined(with: .opacity)
+        }
+        let paneCenterX = layoutDirection == .leftToRight
+            ? availableSize.width - selectionPaneWidth / 2 : selectionPaneWidth / 2
+        let transform = MapPaneScale(x: frame.width / selectionPaneWidth, y: frame.height / availableSize.height)
+#if os(macOS)
+        let duration = 0.36
+#else
+        let duration = 0.54
+#endif
+        return .modifier(active: transform, identity: MapPaneScale(x: 1, y: 1))
+            .combined(with: .offset(x: frame.midX - paneCenterX, y: frame.midY - availableSize.height / 2))
+            .animation(.timingCurve(0.32, 0.72, 0, 1, duration: duration))
     }
 
     private func addCard(_ id: String) {
@@ -259,6 +306,27 @@ struct PhotoMapScreen: View {
             MapActionLabel(title: "map.fit.photos", symbol: "arrow.up.left.and.arrow.down.right")
         }
         .disabled(!session.hasQueryResult)
+    }
+}
+
+private struct MapMarkerOrigin {
+    let presentationID: String
+    let markerID: PresentedMapCluster.ID
+    let frame: CGRect?
+    let shellSize: CGSize
+
+    func isVisible(in size: CGSize) -> Bool {
+        guard size == shellSize, let frame, !frame.isEmpty else { return false }
+        return CGRect(origin: .zero, size: size).contains(frame)
+    }
+}
+
+private struct MapPaneScale: ViewModifier {
+    let x: CGFloat
+    let y: CGFloat
+
+    func body(content: Content) -> some View {
+        content.scaleEffect(x: x, y: y)
     }
 }
 

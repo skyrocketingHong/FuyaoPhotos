@@ -1,5 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
 struct LensProfilesView: View {
     @Environment(\.dismiss) private var dismiss
@@ -21,6 +24,10 @@ struct LensProfilesView: View {
     @State private var scanning = false
     @State private var bindingProfile: LensProfile?
     @State private var departing: [UUID: DepartingLens] = [:]
+    @State private var nameGeometry = LensNameGeometry()
+    @State private var nameMotion: LensNameMotion?
+    @State private var nameProgress: CGFloat = 0
+    @AccessibilityFocusState private var focusedLensRow: UUID?
     private struct DepartingLens {
         let profile: LensProfile
         let index: Int
@@ -41,6 +48,14 @@ struct LensProfilesView: View {
 
     private var hasChanges: Bool { draft != initial }
     private var hasPendingChanges: Bool { hasChanges || editor?.hasChanges == true }
+    private var groupAnimation: Animation? {
+        if reduceMotion { return nil }
+#if os(macOS)
+        return .easeInOut(duration: Double(PhotoMotionTokens.containerMillis) / 1500)
+#else
+        return .easeInOut(duration: Double(PhotoMotionTokens.containerMillis) / 1000)
+#endif
+    }
     private var deviceGroups: [LensBindings.DeviceGroup] {
         var displayed = draft
         for item in departing.values.sorted(by: { $0.index < $1.index }) where !displayed.contains(where: { $0.id == item.profile.id }) {
@@ -63,24 +78,28 @@ struct LensProfilesView: View {
             let pageTitle: LocalizedStringKey = if let editor, !split {
                 editor.initial.isNew ? "lens.add" : "lens.edit"
             } else { "lens.profiles.title" }
-            Group {
+            ZStack {
+                HStack(spacing: 0) {
+                    profileList
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { nameGeometry.list = $0 }
+                            .frame(width: split && editor != nil ? min(360, geometry.size.width * 0.4) : nil)
+#if os(macOS)
+                            .frame(maxWidth: (!split || editor == nil) && embedded ? 620 : nil)
+#endif
+                    if let editor, split {
+                        Divider()
+                        editorView(editor, inline: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .opacity(!split && editor != nil ? 0 : 1)
+                .disabled(!split && editor != nil)
+                .accessibilityHidden(!split && editor != nil)
                 if let editor, !split {
                     editorView(editor, inline: false)
-                } else {
-                    HStack(spacing: 0) {
-                        profileList
-                            .frame(width: editor != nil ? min(360, geometry.size.width * 0.4) : nil)
-#if os(macOS)
-                            .frame(maxWidth: editor == nil && embedded ? 620 : nil)
-#endif
-                        if let editor {
-                            Divider()
-                            editorView(editor, inline: true)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+            .overlay { nameOverlay }
 #if os(macOS)
             .navigationTitle(embedded ? LocalizedStringKey("settings.title") : pageTitle)
 #else
@@ -117,6 +136,20 @@ struct LensProfilesView: View {
                 }
             }
         }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            if nameGeometry.workspace != size { nameMotion = nil }
+            nameGeometry.workspace = size
+        }
+        .task(id: nameMotion?.id) {
+            guard let request = nameMotion?.id else { return }
+            if nameMotion?.returning == true {
+                await Task.yield()
+                if nameMotion?.id == request { animateName(request, to: 0) }
+                return
+            }
+            do { try await Task.sleep(for: .milliseconds(180)) } catch { return }
+            if nameMotion?.id == request, nameMotion?.destination == nil { nameMotion = nil }
+        }
         .task { await scanCameras() }
         .task(id: Set(departing.keys)) {
             guard let deadline = departing.values.map(\.deadline).min() else { return }
@@ -133,7 +166,7 @@ struct LensProfilesView: View {
         } message: { Text("lens.discard.message") }
         .confirmationDialog("lens.discard.title", isPresented: $confirmEditorReplacement, titleVisibility: .visible) {
             Button("lens.discard", role: .destructive) {
-                if let queuedEditor { editor = LensEditingSession(draft: queuedEditor) }
+                if let queuedEditor { openEditor(queuedEditor) }
                 queuedEditor = nil
             }
             Button("lens.keepEditing", role: .cancel) { queuedEditor = nil }
@@ -204,7 +237,9 @@ struct LensProfilesView: View {
             ForEach(deviceGroups) { group in
                 Section {
                     DisclosureGroup(isExpanded: Binding(get: { expandedDevices.contains(group.id) }, set: { expanded in
-                        if expanded { expandedDevices.insert(group.id) } else { expandedDevices.remove(group.id) }
+                        withAnimation(groupAnimation) {
+                            if expanded { expandedDevices.insert(group.id) } else { expandedDevices.remove(group.id) }
+                        }
                     })) {
                         if LensProfile.normalize(group.device) != group.id {
                             Text(group.exifModel).font(.subheadline).foregroundStyle(.secondary)
@@ -218,12 +253,14 @@ struct LensProfilesView: View {
                             if !group.isCurrent {
                                 Divider()
                                 Button("lens.hardware.thisDevice", systemImage: "checkmark.circle") {
-                                    draft = draft.map { value in
-                                        var value = value
-                                        if value.acceptsExif(group.exifModel) { value.hardwareModel = hardwareDevice; value.hardwareDevice = nil }
-                                        return value
+                                    withAnimation(groupAnimation) {
+                                        draft = draft.map { value in
+                                            var value = value
+                                            if value.acceptsExif(group.exifModel) { value.hardwareModel = hardwareDevice; value.hardwareDevice = nil }
+                                            return value
+                                        }
+                                        reconcile()
                                     }
-                                    reconcile()
                                 }.disabled(hardwareDevice.isEmpty)
                             }
                         }
@@ -239,6 +276,7 @@ struct LensProfilesView: View {
                                         departing[profile.id] = nil
                                     }
                                 }) { lensRow(profile) }
+                                .transition(.opacity)
                         }
                             .onDelete { offsets in
                                 let ids = Set(offsets.compactMap { group.profiles.indices.contains($0) ? group.profiles[$0].id : nil })
@@ -265,17 +303,133 @@ struct LensProfilesView: View {
     }
 
     private func editorView(_ session: LensEditingSession, inline: Bool) -> some View {
-        LensProfileEditor(session: session, inline: inline) { profile in
-            model.apply(profile)
-            expandedDevices.insert(LensProfile.normalize(profile.exifModel))
-            reconcile()
-        } close: { editor = nil }
+        LensProfileEditor(session: session, inline: inline, nameInMotion: nameMotion?.profileID == session.id,
+                          nameFrame: { recordNameField($0, for: session.id, inline: inline) }, apply: { profile in
+            withAnimation(groupAnimation) {
+                model.apply(profile)
+                expandedDevices.insert(LensProfile.normalize(profile.exifModel))
+                reconcile()
+            }
+        }, close: { closeEditor(session) })
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bounds in
+                nameGeometry.editor = bounds
+                startNameMotion(inline: inline)
+            }
     }
 
     private func requestEditor(_ value: LensProfileDraft) {
         guard editor?.id != value.id else { return }
         if editor?.hasChanges == true { queuedEditor = value; confirmEditorReplacement = true }
-        else { editor = LensEditingSession(draft: value) }
+        else { openEditor(value) }
+    }
+
+    private func visibleNameFrame(_ id: UUID) -> CGRect? {
+        guard let frame = nameGeometry.rows[id], !frame.isEmpty, nameGeometry.list.contains(frame) else { return nil }
+        return frame
+    }
+
+    private func openEditor(_ value: LensProfileDraft) {
+        if !reduceMotion, editor == nil, var current = nameMotion, current.profileID == value.id,
+           current.name == value.name, current.destination != nil {
+            current.returning = false
+            nameMotion = current
+            editor = LensEditingSession(draft: value)
+            animateName(current.id, to: 1)
+            return
+        }
+        nameMotion = nil
+        nameGeometry.field = nil
+        nameGeometry.editor = .null
+        if !reduceMotion, !value.isNew, let origin = visibleNameFrame(value.id) {
+            nameProgress = 0
+            nameMotion = LensNameMotion(profileID: value.id, name: value.name, origin: origin, wide: nameGeometry.workspace.width >= 820)
+        }
+        editor = LensEditingSession(draft: value)
+    }
+
+    private func closeEditor(_ session: LensEditingSession) {
+        guard editor?.id == session.id else { return }
+        let row = draft.first { $0.id == session.id }
+        let stable = row?.name == session.draft.name && row?.device == session.initial.device
+            && row?.exifModel == session.initial.exifModel && !reduceMotion
+        if stable, let origin = visibleNameFrame(session.id), let field = nameGeometry.field,
+           !field.isEmpty, nameGeometry.editor.contains(field), origin.width <= field.width,
+           origin.height < field.height * 1.45 {
+            if let current = nameMotion, current.profileID == session.id, current.destination != nil {
+                animateName(current.id, to: 0)
+            } else {
+                let wide = nameGeometry.workspace.width >= 820
+                nameProgress = 1
+                nameMotion = LensNameMotion(profileID: session.id, name: session.draft.name, origin: origin, wide: wide,
+                                            destination: field, detailBounds: wide ? nameGeometry.editor : nil, returning: true)
+            }
+        } else {
+            nameMotion = nil
+        }
+        editor = nil
+        focusedLensRow = row?.id
+    }
+
+    private func recordNameField(_ frame: CGRect, for id: UUID, inline: Bool) {
+        guard editor?.id == id else { return }
+        nameGeometry.field = frame
+        startNameMotion(inline: inline)
+    }
+
+    private func startNameMotion(inline: Bool) {
+        guard var motion = nameMotion, motion.profileID == editor?.id, motion.destination == nil,
+              let frame = nameGeometry.field, !frame.isEmpty, nameGeometry.editor.contains(frame) else { return }
+        guard motion.origin.width <= frame.width, motion.origin.height < frame.height * 1.45 else {
+            nameMotion = nil
+            return
+        }
+        motion.destination = frame
+        motion.detailBounds = inline ? nameGeometry.editor : nil
+        nameMotion = motion
+        animateName(motion.id, to: 1)
+    }
+
+    private func animateName(_ request: UUID, to progress: CGFloat) {
+#if os(macOS)
+        let duration = NSApp.currentEvent?.type == .keyDown ? 0.24 : 0.30
+#else
+        let duration = 0.45
+#endif
+        withAnimation(.timingCurve(0.32, 0.72, 0, 1, duration: duration), completionCriteria: .removed) {
+            nameProgress = progress
+        } completion: {
+            if nameMotion?.id == request, nameProgress == progress { nameMotion = nil }
+        }
+    }
+
+    private var nameOverlay: some View {
+        GeometryReader { geometry in
+            if let motion = nameMotion, let destination = motion.destination ?? (motion.wide ? nil : motion.origin) {
+                let workspace = geometry.frame(in: .global)
+                let shell = motion.detailBounds ?? workspace
+                let anchor = motion.wide ? CGPoint(x: shell.minX, y: min(max(motion.origin.midY, shell.minY), shell.maxY))
+                    : CGPoint(x: motion.origin.maxX, y: motion.origin.midY)
+                Text(verbatim: motion.name)
+                    .font(.body.weight(nameProgress < 0.5 ? .semibold : .regular))
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.trailing, 2)
+                    .frame(width: max(motion.origin.width, destination.width), alignment: .trailing)
+                    .offset(x: anchor.x - max(motion.origin.width, destination.width) - workspace.minX,
+                            y: anchor.y - motion.origin.height / 2 - workspace.minY)
+                    .offset(x: (destination.maxX - anchor.x) * nameProgress,
+                            y: (destination.midY - anchor.y) * nameProgress)
+            }
+        }
+        .mask {
+            GeometryReader { geometry in
+                let workspace = geometry.frame(in: .global)
+                let shell = nameMotion?.detailBounds ?? workspace
+                Rectangle().frame(width: shell.width, height: shell.height)
+                    .offset(x: shell.minX - workspace.minX, y: shell.minY - workspace.minY)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private func addLens(to group: LensBindings.DeviceGroup) {
@@ -299,6 +453,8 @@ struct LensProfilesView: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(profile.name).font(.headline).foregroundStyle(.primary)
+                                .opacity(nameMotion?.profileID == profile.id && nameMotion?.wide == false ? 0 : 1)
+                                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { nameGeometry.rows[profile.id] = $0 }
                             Text(equivalentRange(profile)).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -306,6 +462,7 @@ struct LensProfilesView: View {
                         Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary).accessibilityHidden(true)
                     }.contentShape(.rect)
                 }.buttonStyle(.plain)
+                    .accessibilityFocused($focusedLensRow, equals: profile.id)
                 Menu {
                     Button("lens.edit", systemImage: "pencil") { requestEditor(LensProfileDraft(profile: profile)) }
                     Button("lens.hardware.bind", systemImage: "link") { bindingProfile = profile }
@@ -329,6 +486,7 @@ struct LensProfilesView: View {
             Button("lens.delete", systemImage: "trash", role: .destructive) { remove(profile) }.disabled(editor != nil)
         }
         .swipeActions { Button("lens.delete", systemImage: "trash", role: .destructive) { remove(profile) }.disabled(editor != nil) }
+        .onDisappear { nameGeometry.rows[profile.id] = nil }
     }
 
     private func remove(_ profile: LensProfile) {
@@ -375,9 +533,12 @@ struct LensProfilesView: View {
 
     private func apply(_ file: LensProfileFile) {
         do {
-            try model.importConfiguration(file)
-            reconcile(); showingImport = false
-            expandedDevices.insert(LensProfile.normalize(file.exifModel))
+            try withAnimation(groupAnimation) {
+                try model.importConfiguration(file)
+                reconcile()
+                expandedDevices.insert(LensProfile.normalize(file.exifModel))
+            }
+            showingImport = false
             transferStatus = String.localized("lens.file.imported")
         }
         catch { transferMessage = String.localized("lens.file.invalid") }
@@ -395,4 +556,23 @@ struct LensProfilesView: View {
         inventory = result; scanning = false
         reconcile()
     }
+}
+
+@MainActor private final class LensNameGeometry {
+    var workspace: CGSize = .zero
+    var list: CGRect = .null
+    var editor: CGRect = .null
+    var field: CGRect?
+    var rows: [UUID: CGRect] = [:]
+}
+
+private struct LensNameMotion: Identifiable {
+    let id = UUID()
+    let profileID: UUID
+    let name: String
+    let origin: CGRect
+    let wide: Bool
+    var destination: CGRect?
+    var detailBounds: CGRect?
+    var returning = false
 }

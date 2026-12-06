@@ -6,13 +6,22 @@ struct PresentedMapCluster: Identifiable {
     let cluster: MapCluster
     let mode: MapDisplayMode
     var removalTime: ContinuousClock.Instant?
-    var id: String { mode.rawValue + ":" + cluster.id }
+    enum Identity: Hashable {
+        case asset(MapDisplayMode, String)
+        case cell(MapDisplayMode, String, representative: String?)
+    }
+
+    var id: Identity {
+        if cluster.count == 1 { return .asset(mode, cluster.representativeID) }
+        return .cell(mode, cluster.id, representative: mode == .photo ? cluster.representativeID : nil)
+    }
 }
 
 struct MapClusterDisplaySnapshot: Equatable {
     let clusters: [MapCluster]
     let mode: MapDisplayMode
     let reduceMotion: Bool
+    let yearPresentationRevision: UInt64
 }
 
 struct AnimatedMapAnnotation: View {
@@ -32,9 +41,9 @@ struct AnimatedMapAnnotation: View {
                 NativeClusterMarker(count: entry.cluster.count).frame(width: 48, height: 56)
             }
         }
-        .opacity(visible || (reduceMotion && entry.removalTime == nil) ? 1 : 0)
+        .opacity(visible ? 1 : 0)
         .scaleEffect(reduceMotion || visible ? 1 : 0.94, anchor: .bottom)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: visible)
+        .animation(.easeOut(duration: reduceMotion ? 0.15 : 0.2), value: visible)
         .onAppear { appeared = true }
     }
 }

@@ -47,6 +47,8 @@ struct AssetThumbnail: View {
     let pointSize: CGFloat
     let indexVersion: UInt64
     let thumbnails: PhotoThumbnailStore
+    var transitionNamespace: Namespace.ID? = nil
+    var onImageReady: ((Int) -> Void)? = nil
     @Environment(\.displayScale) private var displayScale
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -61,8 +63,7 @@ struct AssetThumbnail: View {
         ZStack {
             Rectangle().fill(.quaternary)
             if loadedRequest == request, let image {
-                NativePhotoImage(image: image)
-                    .scaledToFill()
+                photo(image)
                     .transition(.opacity)
             } else {
                 Image(systemName: "photo")
@@ -83,10 +84,23 @@ struct AssetThumbnail: View {
                 try Task.checkCancellation()
                 image = result
                 loadedRequest = request
+                if result != nil { onImageReady?(request.pixelSize) }
             } catch {
                 // Missing, offline, or cancelled assets keep the lightweight placeholder.
             }
         }
+    }
+
+    @ViewBuilder private func photo(_ image: NativeImage) -> some View {
+        let cropped = NativePhotoImage(image: image).scaledToFill()
+            .frame(width: pointSize, height: pointSize).clipped()
+#if os(iOS)
+        if let transitionNamespace {
+            cropped.matchedTransitionSource(id: assetID, in: transitionNamespace)
+        } else { cropped }
+#else
+        cropped
+#endif
     }
 }
 

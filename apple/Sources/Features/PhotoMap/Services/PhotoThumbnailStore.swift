@@ -37,6 +37,10 @@ import AppKit
     }
     deinit { if let memoryObserver { NotificationCenter.default.removeObserver(memoryObserver) } }
 
+    func cachedImage(for assetID: String, pixelSize: Int) -> NativeImage? {
+        cache.value(for: Key(id: assetID, size: min(2048, max(32, pixelSize))))
+    }
+
     func image(for assetID: String, pixelSize: Int = 108) async throws -> NativeImage? {
         try Task.checkCancellation()
         let key = Key(id: assetID, size: min(2048, max(32, pixelSize)))

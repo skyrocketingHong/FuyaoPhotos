@@ -11,6 +11,9 @@ struct ClusterPhotosView: View {
     var onClose: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var photoTransition
+    @State private var thumbnailSizes = ClusterThumbnailSizes()
     @State private var members: [PhotoLocation] = []
     @State private var requestedOffset = 0
     @State private var nextOffset = 0
@@ -30,7 +33,9 @@ struct ClusterPhotosView: View {
                         NavigationLink(value: location) {
                             GeometryReader { geometry in
                                 AssetThumbnail(assetID: location.id, pointSize: geometry.size.width,
-                                    indexVersion: selection.indexVersion, thumbnails: library.thumbnails)
+                                    indexVersion: selection.indexVersion, thumbnails: library.thumbnails,
+                                    transitionNamespace: location.asset.mediaType == .image && !reduceMotion ? photoTransition : nil,
+                                    onImageReady: { thumbnailSizes.byAsset[location.id] = $0 })
                             }
                             .aspectRatio(1, contentMode: .fit)
                             .overlay(alignment: .bottomTrailing) {
@@ -69,10 +74,7 @@ struct ClusterPhotosView: View {
                 }
             }
             .navigationDestination(for: PhotoLocation.self) { location in
-                PhotoDetailContent(location: location, thumbnails: library.thumbnails,
-                    indexVersion: selection.indexVersion, addCard: addCard)
-                    .id(location.id)
-                    .navigationTitle("photo.detail.title")
+                photoDetail(location)
             }
         }
 #if os(macOS)
@@ -100,6 +102,29 @@ struct ClusterPhotosView: View {
             catch { if !Task.isCancelled { failed = true; isLoading = false } }
         }
     }
+
+    @ViewBuilder private func photoDetail(_ location: PhotoLocation) -> some View {
+        let thumbnail = location.asset.mediaType == .image ? thumbnailSizes.byAsset[location.id].flatMap {
+            library.thumbnails.cachedImage(for: location.id, pixelSize: $0)
+        } : nil
+        let detail = PhotoDetailContent(location: location, thumbnails: library.thumbnails,
+            indexVersion: selection.indexVersion, addCard: addCard, openingThumbnail: thumbnail)
+            .id(location.id)
+            .navigationTitle("photo.detail.title")
+#if os(iOS)
+        if #available(iOS 27, *), reduceMotion {
+            detail.navigationTransition(.crossFade)
+        } else if thumbnail != nil && !reduceMotion {
+            detail.navigationTransition(.zoom(sourceID: location.id, in: photoTransition))
+        } else { detail }
+#else
+        detail
+#endif
+    }
+}
+
+private final class ClusterThumbnailSizes {
+    var byAsset: [String: Int] = [:]
 }
 
 private struct MemberPageRequest: Hashable { let offset: Int; let attempt: Int }

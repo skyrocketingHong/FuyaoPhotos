@@ -4,6 +4,7 @@ import SwiftUI
 struct PhotoPreviewStage<Media: View, Accessories: View>: View {
     let metrics: PhotoPreviewMetrics
     let imageAspectRatio: CGFloat
+    var allowsMediaOverflow = false
     @ViewBuilder let media: () -> Media
     @ViewBuilder let accessories: () -> Accessories
 
@@ -25,7 +26,7 @@ struct PhotoPreviewStage<Media: View, Accessories: View>: View {
                     Color.clear.preference(key: PhotoViewportFrameKey.self, value: geometry.frame(in: .global))
                 }
             }
-            .clipped()
+            .clipShape(Rectangle().inset(by: allowsMediaOverflow ? -max(metrics.width, metrics.height) : 0))
             .background { PhotoImageShadow(aspectRatio: imageAspectRatio) }
             .padding(.horizontal, PhotoPageLayout.margin)
             .frame(width: metrics.width)
@@ -50,6 +51,7 @@ struct PhotoPreviewPage<Media: View, Accessories: View, Content: View>: View {
     let sourceURL: URL?
     let metrics: PhotoPreviewMetrics
     let imageAspectRatio: CGFloat
+    var allowsMediaOverflow = false
     @ViewBuilder let media: () -> Media
     @ViewBuilder let accessories: () -> Accessories
     /// Page content below (narrow) or beside (wide) the stage.
@@ -63,7 +65,7 @@ struct PhotoPreviewPage<Media: View, Accessories: View, Content: View>: View {
     }
 
     @ViewBuilder private var foreground: some View {
-        let stage = PhotoPreviewStage(metrics: metrics, imageAspectRatio: imageAspectRatio,
+        let stage = PhotoPreviewStage(metrics: metrics, imageAspectRatio: imageAspectRatio, allowsMediaOverflow: allowsMediaOverflow,
                                       media: media, accessories: accessories)
         if metrics.isWide {
             HStack(alignment: .top, spacing: 0) {

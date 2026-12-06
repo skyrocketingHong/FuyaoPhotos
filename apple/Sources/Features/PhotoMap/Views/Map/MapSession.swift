@@ -31,7 +31,10 @@ final class MapSession {
     var selectedYear = AppSettings.shared.defaultSelectedYear {
         didSet {
             guard oldValue != selectedYear else { return }
-            invalidateResults()
+            isShowingPreviousYear = hasQueryResult || isShowingPreviousYear
+            resultContext = nil
+            hasQueryResult = false
+            requestQuery()
         }
     }
     var cameraPosition: MapCameraPosition = .automatic
@@ -47,7 +50,13 @@ final class MapSession {
     private(set) var isQuerying = false
     private(set) var queryFailed = false
     private(set) var hasQueryResult = false
+    private(set) var isShowingPreviousYear = false
+    private(set) var yearPresentationRevision: UInt64 = 0
     private(set) var availableYears: [Int] = []
+
+    var displayedPhotoCount: Int? {
+        hasQueryResult || isShowingPreviousYear ? visiblePhotoCount : nil
+    }
 
     private struct ResultContext {
         let region: MKCoordinateRegion
@@ -126,7 +135,7 @@ final class MapSession {
     func pause() {
         isActive = false
         location.cancel()
-        cancelQuery()
+        if isShowingPreviousYear { clearResults() } else { cancelQuery() }
     }
 
     func retry() async {
@@ -163,7 +172,13 @@ final class MapSession {
     }
 
     func fitPhotos(animated: Bool = true) async {
-        guard let region = await library.initialRegion(year: selectedYear, coordinateSystem: coordinateSystem) else { return }
+        guard hasQueryResult, hasAuthorization else { return }
+        let year = selectedYear
+        let system = coordinateSystem
+        let indexVersion = library.indexVersion
+        guard let region = await library.initialRegion(year: year, coordinateSystem: system),
+              hasQueryResult, hasAuthorization, selectedYear == year,
+              coordinateSystem == system, library.indexVersion == indexVersion else { return }
         moveCamera(to: region, animated: animated)
     }
 
@@ -198,26 +213,31 @@ final class MapSession {
         requestQuery()
     }
 
-    func select(_ cluster: MapCluster) {
-        guard let context = resultContext, context.indexVersion == library.indexVersion,
-              context.coordinateSystem == coordinateSystem,
-              clusters.contains(cluster) else {
+    func select(_ cluster: MapCluster) -> MapPresentation? {
+        guard !isShowingPreviousYear, hasAuthorization else { return nil }
+        guard hasQueryResult, let context = resultContext,
+              context.year == selectedYear, context.indexVersion == library.indexVersion,
+              context.coordinateSystem == coordinateSystem, clusters.contains(cluster) else {
             requestQuery(immediate: true)
-            return
+            return nil
         }
+        let selection: MapPresentation
         if cluster.count > 1 {
-            presentation = .cluster(ClusterSelection(
+            selection = .cluster(ClusterSelection(
                 cluster: cluster, region: context.region, year: context.year,
                 indexVersion: context.indexVersion, coordinateSystem: context.coordinateSystem
             ))
         } else if let location = library.location(for: cluster.representativeID) {
-            presentation = .photo(location)
-        }
+            selection = .photo(location)
+        } else { return nil }
+        presentation = selection
+        return selection
     }
 
     func requestQuery(immediate: Bool = false) {
         cancelQuery()
-        guard isActive, phase == .ready, viewportSize.width > 0, viewportSize.height > 0 else { return }
+        guard isActive, phase == .ready, hasAuthorization, viewportSize.width > 0,
+              viewportSize.height > 0 else { return }
         let requestGeneration = generation
         let region = currentRegion
         let year = selectedYear
@@ -235,7 +255,10 @@ final class MapSession {
                     coordinateSystem: coordinateSystem)
                 try Task.checkCancellation()
                 guard generation == requestGeneration, library.indexVersion == indexVersion,
-                      self.coordinateSystem == coordinateSystem else { return }
+                      self.coordinateSystem == coordinateSystem, selectedYear == year,
+                      displayMode == mode, hasAuthorization else { return }
+                if isShowingPreviousYear { yearPresentationRevision &+= 1 }
+                isShowingPreviousYear = false
                 // Publish context and markers in the same uninterrupted main-actor turn.
                 resultContext = ResultContext(region: region, year: year, indexVersion: indexVersion,
                     coordinateSystem: coordinateSystem)
@@ -248,6 +271,7 @@ final class MapSession {
                 // A newer request or a scene transition owns the next result.
             } catch {
                 guard let self, generation == requestGeneration, !Task.isCancelled else { return }
+                if isShowingPreviousYear { clearResults() }
                 queryFailed = true
                 isQuerying = false
             }
@@ -279,6 +303,7 @@ final class MapSession {
         clusters = []
         visiblePhotoCount = 0
         hasQueryResult = false
+        isShowingPreviousYear = false
         queryFailed = false
     }
 

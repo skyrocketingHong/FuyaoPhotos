@@ -53,7 +53,6 @@ struct CardAdjustmentPanel: View {
     var expanded = false
     @FocusState.Binding var focusedField: CardField?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
 #if os(macOS)
@@ -87,26 +86,24 @@ struct CardAdjustmentPanel: View {
                     .pickerStyle(.segmented)
                 }
                 editorLayout {
-                    ZStack {
+                    Group {
                         if usesMenu {
                             CardInspectorSelectionMenu(document: document, selection: selection,
                                                        includesMode: condensed, prepare: finishEditing)
-                        } else if selection.mode == .information {
-                            EditorItemPicker(items: CardField.allCases, selection: fieldSelection) {
-                                $0 == .focalLength ? "card.field.focalLength.short" : LocalizedStringKey($0.titleKey)
-                            }
-                            .transition(.opacity)
                         } else {
-                            EditorItemPicker(items: CardAdjustment.allCases, selection: adjustmentSelection) { $0.title }
-                                .transition(.opacity)
+                            SegmentedContent(showsTrailing: selection.mode == .style, movesAccessibilityFocus: false) {
+                                EditorItemPicker(items: CardField.allCases, selection: fieldSelection) {
+                                    $0 == .focalLength ? "card.field.focalLength.short" : LocalizedStringKey($0.titleKey)
+                                }
+                            } trailing: {
+                                EditorItemPicker(items: CardAdjustment.allCases, selection: adjustmentSelection) { $0.title }
+                            }
                         }
                     }
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: selection.mode)
                     .frame(width: stacked ? nil : selectorWidth)
                     .frame(maxWidth: stacked ? .infinity : nil, alignment: .leading)
 
-                    MobileCardInspector(document: document, field: selection.field, adjustment: selection.adjustment,
-                                        information: selection.mode == .information, selectionID: detailID,
+                    MobileCardInspector(document: document, selection: selection,
                                         compact: usesMenu, textEditingActive: $textEditingActive,
                                         focusedField: $focusedField)
                         .frame(width: stacked ? contentWidth : detailWidth)
@@ -161,9 +158,6 @@ struct CardAdjustmentPanel: View {
         textEditingActive = false
     }
 
-    private var detailID: String {
-        selection.mode == .information ? "field-\(selection.field.rawValue)" : "style-\(selection.adjustment.rawValue)"
-    }
 }
 
 private struct CardInspectorSelectionMenu: View {
@@ -229,15 +223,17 @@ private struct CardInspectorSelectionMenu: View {
 
 private struct MobileCardInspector: View {
     @Bindable var document: CardDocument
-    let field: CardField
-    let adjustment: CardAdjustment
-    let information: Bool
-    let selectionID: String
+    let selection: CardInspectorSelection
     let compact: Bool
     @Binding var textEditingActive: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState.Binding var focusedField: CardField?
     @ScaledMetric(relativeTo: .body) private var preferredControlHeight: CGFloat = 72
+
+    private var field: CardField { selection.field }
+    private var adjustment: CardAdjustment { selection.adjustment }
+    private var information: Bool { selection.mode == .information }
+    private var selectionID: String { information ? "field-\(field.rawValue)" : "style-\(adjustment.rawValue)" }
 
     var body: some View {
         GeometryReader { geometry in
@@ -269,9 +265,9 @@ private struct MobileCardInspector: View {
                     .padding(.bottom, compact ? 8 : 0)
             }
 
-            ZStack(alignment: .leading) {
-                if information {
-                    TextField("", text: $document.card[field], axis: .vertical)
+            SegmentedContent(showsTrailing: !information, movesContent: !compact) {
+                ZStack(alignment: .leading) {
+                    TextField("", text: fieldText(for: field), axis: .vertical)
                         .textFieldStyle(.plain)
                         .lineLimit(1...2)
                         .foregroundStyle(.primary)
@@ -281,11 +277,14 @@ private struct MobileCardInspector: View {
                         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
                         .focused($focusedField, equals: field)
                         .accessibilityLabel(Text(LocalizedStringKey(field.titleKey)))
-                        .id(selectionID)
+                        .id(field)
                         .transition(.opacity)
-                } else {
+                }
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: field)
+            } trailing: {
+                ZStack(alignment: .leading) {
                     CardStyleSlider(
-                        value: $document.card.style[dynamicMember: adjustment.keyPath],
+                        value: styleValue(for: adjustment),
                         range: adjustment.range,
                         defaultValue: PhotoCardStyle()[keyPath: adjustment.keyPath],
                         label: adjustment.title,
@@ -295,12 +294,12 @@ private struct MobileCardInspector: View {
                             ? document.card.style[keyPath: adjustment.keyPath].formatted(.percent.precision(.fractionLength(0)))
                             : document.card.style[keyPath: adjustment.keyPath].formatted(.number.precision(.fractionLength(0))),
                         showsLabels: controlHeight >= preferredControlHeight)
-                        .id(selectionID)
+                        .id(adjustment)
                         .transition(.opacity)
                 }
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: adjustment)
             }
             .frame(height: controlHeight)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: selectionID)
 
             Group {
                 if information && field == .imageSize {
@@ -337,6 +336,20 @@ private struct MobileCardInspector: View {
             .accessibilityHidden(compact)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private func fieldText(for field: CardField) -> Binding<String> {
+        Binding(get: { document.card[field] }, set: { value in
+            guard selection.mode == .information, selection.field == field else { return }
+            document.card[field] = value
+        })
+    }
+
+    private func styleValue(for adjustment: CardAdjustment) -> Binding<Double> {
+        Binding(get: { document.card.style[keyPath: adjustment.keyPath] }, set: { value in
+            guard selection.mode == .style, selection.adjustment == adjustment else { return }
+            document.card.style[keyPath: adjustment.keyPath] = value
+        })
     }
 
     private func restoreButton(_ title: LocalizedStringKey, height: CGFloat,

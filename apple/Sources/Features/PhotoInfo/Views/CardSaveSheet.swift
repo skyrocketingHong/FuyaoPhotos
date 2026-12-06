@@ -23,6 +23,21 @@ struct CardSaveSheet: View {
         options.exportsMotionPhoto ? "card.files.export" : (photoCount == 1 ? "card.save.action.one" : "card.save.action.many")
     }
 
+    private var layoutAnimation: Animation? {
+        if reduceMotion { return nil }
+#if os(macOS)
+        return .easeInOut(duration: 0.16)
+#else
+        return .easeInOut(duration: 0.24)
+#endif
+    }
+
+    private struct Layout: Equatable {
+        let format: CardExportFormat
+        let exportsMotionPhoto: Bool
+        let updatesOriginal: Bool
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -41,25 +56,27 @@ struct CardSaveSheet: View {
                         }
                     }
                 } footer: {
-                    if options.exportsMotionPhoto {
-                        Text("card.files.description")
-                    } else if canUpdate && options.updateOriginal {
-                        if photoCount == 1 { Text("card.save.update.description") }
-                        else { Text("card.save.update.description.many") }
-                    } else if hasLive {
-                        Text("card.save.update.unavailable")
-                    } else if photoCount == 1 {
-                        Text("card.save.copy.description")
-                    } else {
-                        Text("card.save.copy.description.many")
+                    Group {
+                        if options.exportsMotionPhoto {
+                            Text("card.files.description")
+                        } else if canUpdate && options.updateOriginal {
+                            if photoCount == 1 { Text("card.save.update.description") }
+                            else { Text("card.save.update.description.many") }
+                        } else if hasLive {
+                            Text("card.save.update.unavailable")
+                        } else if photoCount == 1 {
+                            Text("card.save.copy.description")
+                        } else {
+                            Text("card.save.copy.description.many")
+                        }
                     }
+                    .transition(.opacity)
                 }
                 CardSaveControls(options: $options, hasHDR: hasHDR, hasLive: hasLive, requiresHEIC: requiresHEIC)
             }
             .photoPageForm()
-            .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: options.format)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: options.exportsMotionPhoto)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: options.updateOriginal)
+            .animation(layoutAnimation, value: Layout(format: options.format, exportsMotionPhoto: options.exportsMotionPhoto,
+                                                       updatesOriginal: options.updateOriginal))
             .navigationTitle("card.save.options")
 #if !os(macOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -115,13 +132,17 @@ struct CardSaveControls: View {
                 .onChange(of: options.exportsMotionPhoto) { _, enabled in
                     if enabled { options.format = .jpeg; options.updateOriginal = false }
                 }
-                if options.exportsMotionPhoto { Text("card.save.motion.description").font(.footnote).foregroundStyle(.secondary) }
+                if options.exportsMotionPhoto {
+                    Text("card.save.motion.description").font(.footnote).foregroundStyle(.secondary)
+                        .transition(.opacity)
+                }
             }
             if options.format != .png {
                 PhotoFormSlider(title: "card.save.quality", value: $options.quality, range: 0...100,
                     minimumLabel: "card.save.quality.minimum", maximumLabel: "card.save.quality.maximum",
                     step: 1, formattedValue: (options.quality / 100).formatted(.percent.precision(.fractionLength(0))),
                     maximumValueText: 1.0.formatted(.percent.precision(.fractionLength(0))))
+                    .transition(.opacity)
             }
         } header: {
             Text("card.save.output.header")

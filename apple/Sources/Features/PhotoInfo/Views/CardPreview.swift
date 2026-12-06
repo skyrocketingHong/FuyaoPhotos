@@ -10,9 +10,30 @@ import UIKit
     var fullScreen = false
     var isRendering = false
     @ObservationIgnored var departureFrame: PhotoPreviewSnapshot?
+    @ObservationIgnored var currentRendition: CardPreviewRendition?
+    @ObservationIgnored private(set) var fullScreenSeed: CardPreviewRendition?
 
     func finishLivePlayback() {
         playing = false
+    }
+
+    func openFullScreen(for document: CardDocument) {
+        finishLivePlayback()
+        fullScreenSeed = matchingRendition(currentRendition, for: document)
+        fullScreen = true
+    }
+
+    func returnSeed(for document: CardDocument) -> CardPreviewRendition? {
+        matchingRendition(fullScreenSeed, for: document)
+    }
+
+    func releaseFullScreenSeed() {
+        fullScreenSeed = nil
+    }
+
+    private func matchingRendition(_ rendition: CardPreviewRendition?, for document: CardDocument) -> CardPreviewRendition? {
+        guard let rendition, rendition.matches(document, hdr: hdr, original: original) else { return nil }
+        return rendition
     }
 }
 
@@ -20,14 +41,28 @@ struct CardPreviewSurface: View {
     let document: CardDocument
     @Bindable var controls: CardPreviewState
     var zoom: Namespace.ID
+    var session: CardSession? = nil
+    var onFrame: (() -> Void)? = nil
+
+    private var isCurrent: Bool { session.map { $0.selectedID == document.id } ?? true }
+
     var body: some View {
         ZStack {
             CardPreviewImage(document: document, hdr: controls.hdr, fullResolution: false,
-                             original: controls.original, onRenderingChanged: { controls.isRendering = $0 },
-                             onFrame: { controls.departureFrame = $0 })
-            if controls.playing, let movie = document.sourceMovieURL {
+                             original: isCurrent && controls.original, isCurrent: isCurrent,
+                             geometryLink: session != nil ? zoom : nil,
+                             seed: isCurrent ? controls.returnSeed(for: document) : nil,
+                             onRenderingChanged: { if isCurrent { controls.isRendering = $0 } },
+                             onFrame: { rendition in
+                                 guard isCurrent else { return }
+                                 controls.currentRendition = rendition
+                                 controls.departureFrame = rendition.frame
+                                 if !controls.fullScreen { controls.releaseFullScreenSeed() }
+                                 onFrame?()
+                             })
+            if isCurrent, controls.playing, let movie = document.sourceMovieURL {
                 CardLivePhotoPreview(resources: [document.sourceURL, movie], movieURL: movie) {
-                    controls.finishLivePlayback()
+                    if isCurrent { controls.finishLivePlayback() }
                 }
             }
         }
@@ -37,20 +72,16 @@ struct CardPreviewSurface: View {
             .matchedTransitionSource(id: document.id, in: zoom)
 #endif
             .onDisappear {
+                guard isCurrent else { return }
                 controls.finishLivePlayback()
                 controls.isRendering = false
                 if controls.departureFrame?.documentID == document.id { controls.departureFrame = nil }
+                if controls.currentRendition?.frame.documentID == document.id { controls.currentRendition = nil }
             }
     }
 }
 
-struct CardNeighborPreview: View {
-    let document: CardDocument
-    let hdr: Bool
-    var body: some View { CardPreviewImage(document:document,hdr:hdr,fullResolution:false) }
-}
-
-private struct PreviewKey: Equatable {
+fileprivate struct PreviewKey: Equatable {
     let id: UUID
     let sourceURL: URL
     let card: PhotoCard
@@ -59,44 +90,49 @@ private struct PreviewKey: Equatable {
     let original: Bool
 }
 
+struct CardPreviewRendition {
+    fileprivate let key: PreviewKey
+    let frame: PhotoPreviewSnapshot
+    let effectiveHDR: Bool
+
+    func matches(_ document: CardDocument, hdr: Bool, original: Bool) -> Bool {
+        key.id == document.id && key.sourceURL == document.sourceURL && key.card == document.card
+            && key.hdr == hdr && key.original == original
+    }
+}
+
 private struct CardPreviewImage: View {
     let document: CardDocument
     let hdr: Bool
     let fullResolution: Bool
     var original = false
+    var isCurrent = true
+    var geometryLink: Namespace.ID? = nil
+    var seed: CardPreviewRendition? = nil
     var onRenderingChanged: ((Bool) -> Void)?
-    var onFrame: ((PhotoPreviewSnapshot) -> Void)?
-    @State private var image: CGImage?
-    @State private var cardOverlay: CardOverlayRender?
+    var onFrame: ((CardPreviewRendition) -> Void)?
+    @State private var rendition: CardPreviewRendition?
     @State private var loading = false
     @State private var error: String?
     @State private var renderingID: UUID?
-    /// Whether the rendered image contains HDR pixels.
-    @State private var effectiveHDR = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var key: PreviewKey {
+        PreviewKey(id: document.id, sourceURL: document.sourceURL, card: document.card,
+                   hdr: hdr, full: fullResolution, original: original)
+    }
 
     var body: some View {
         ZStack {
             Color.clear
-            if let image {
-                HDRImageView(image: image, enabled: effectiveHDR)
-                    .overlay {
-                        if !original, let cardOverlay {
-                            GeometryReader { geometry in
-                                let scale = min(geometry.size.width / CGFloat(image.width), geometry.size.height / CGFloat(image.height))
-                                let width = CGFloat(image.width) * scale
-                                let height = CGFloat(image.height) * scale
-                                let rect = cardOverlay.normalizedRect
-                                Image(decorative: cardOverlay.image, scale: 1)
-                                    .resizable()
-                                    .frame(width: rect.width * width, height: rect.height * height)
-                                    .clipShape(.rect(cornerRadius: cardOverlay.normalizedRadius * width))
-                                    .position(x: (geometry.size.width - width) / 2 + rect.midX * width,
-                                              y: (geometry.size.height - height) / 2 + rect.midY * height)
-                            }
-                            .allowsHitTesting(false)
-                        }
-                    }
+            if let display = rendition ?? seed {
+                GeometryReader { geometry in
+                    let image = display.frame.image
+                    let scale = min(geometry.size.width / CGFloat(image.width), geometry.size.height / CGFloat(image.height))
+                    let size = CGSize(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
+                    photo(display, size: size)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             if loading {
                 VStack(spacing: 8) {
@@ -115,7 +151,12 @@ private struct CardPreviewImage: View {
             }
         }
         .accessibilityLabel(Text("card.preview"))
-        .task(id: PreviewKey(id: document.id, sourceURL: document.sourceURL, card: document.card, hdr: hdr, full: fullResolution, original: original)) {
+        .onChange(of: isCurrent) { _, isCurrent in
+            guard isCurrent else { return }
+            onRenderingChanged?(loading)
+            if let rendition, rendition.key == key { onFrame?(rendition) }
+        }
+        .task(id: key) { [key] in
             let taskID = UUID()
             renderingID = taskID
             onRenderingChanged?(true)
@@ -123,32 +164,57 @@ private struct CardPreviewImage: View {
                 if renderingID == taskID { onRenderingChanged?(false) }
             }
             loading = true; error = nil
-            let requestedHDR = hdr && document.metadata.hdr
+            let requestedHDR = key.hdr && document.metadata.hdr
             do {
                 let dimension = fullResolution ? CGFloat(max(document.metadata.width, document.metadata.height)) : 1800
                 let rendered: CGImage
                 if !requestedHDR, !fullResolution, let initial = document.initialSDRPreview {
                     rendered = initial
                 } else {
-                    rendered = try await CardImageProcessor.shared.preview(document.sourceURL, card: PhotoCard(),
+                    rendered = try await CardImageProcessor.shared.preview(key.sourceURL, card: PhotoCard(),
                         hdr: requestedHDR, maxDimension: dimension)
                 }
-                let overlay = original ? nil : try await CardImageProcessor.shared.previewOverlay(document.sourceURL,
-                    card: document.card, maxDimension: dimension)
+                let overlay = key.original ? nil : try await CardImageProcessor.shared.previewOverlay(key.sourceURL,
+                    card: key.card, maxDimension: dimension)
                 try Task.checkCancellation()
-                image = rendered
-                cardOverlay = overlay
-                effectiveHDR = requestedHDR
-                onFrame?(PhotoPreviewSnapshot(documentID: document.id, sourceURL: document.sourceURL,
-                    image: rendered, overlay: overlay))
+                guard renderingID == taskID else { return }
+                let frame = PhotoPreviewSnapshot(documentID: key.id, sourceURL: key.sourceURL,
+                                                 image: rendered, overlay: overlay)
+                let rendition = CardPreviewRendition(key: key, frame: frame, effectiveHDR: requestedHDR)
+                self.rendition = rendition
+                onFrame?(rendition)
                 loading = false
             } catch is CancellationError { }
             catch {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, renderingID == taskID else { return }
                 self.error = (error as? CardError)?.localizedDescription ?? CardError.invalidImage.localizedDescription
                 loading = false
             }
         }
+    }
+
+    @ViewBuilder private func photo(_ rendition: CardPreviewRendition, size: CGSize) -> some View {
+        let artwork = HDRImageView(image: rendition.frame.image, enabled: rendition.effectiveHDR)
+            .overlay {
+                if !original, let overlay = rendition.frame.overlay {
+                    let rect = overlay.normalizedRect
+                    Image(decorative: overlay.image, scale: 1)
+                        .resizable()
+                        .frame(width: rect.width * size.width, height: rect.height * size.height)
+                        .clipShape(.rect(cornerRadius: overlay.normalizedRadius * size.width))
+                        .position(x: rect.midX * size.width, y: rect.midY * size.height)
+                        .allowsHitTesting(false)
+                }
+            }
+            .frame(width: size.width, height: size.height)
+#if os(macOS)
+        if let geometryLink, !reduceMotion {
+            artwork.matchedGeometryEffect(id: document.id, in: geometryLink)
+                .transition(.identity)
+        } else { artwork }
+#else
+        artwork
+#endif
     }
 }
 
@@ -156,12 +222,17 @@ struct CardFullPreview: View {
     let document: CardDocument
     let hdr: Bool
     let original: Bool
+    var seed: CardPreviewRendition? = nil
+    var geometryLink: Namespace.ID? = nil
     var close: (() -> Void)? = nil
     @State private var zoom = 1.0
     @State private var committedZoom = 1.0
     @State private var resetVersion = 0
     @State private var isWide = false
     @Environment(\.dismiss) private var dismiss
+#if os(macOS)
+    @AccessibilityFocusState private var closeFocused: Bool
+#endif
 
     var body: some View {
         GeometryReader { geometry in
@@ -188,6 +259,7 @@ struct CardFullPreview: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("close", systemImage: "xmark") { if let close { close() } else { dismiss() } }
                     .labelStyle(.iconOnly)
+                    .accessibilityFocused($closeFocused)
             }
 #endif
             ToolbarItem(placement: .automatic) {
@@ -197,6 +269,9 @@ struct CardFullPreview: View {
                 }
             }
         }
+#if os(macOS)
+        .task { closeFocused = true }
+#endif
     }
 
     private var previewInspector: some View {
@@ -246,7 +321,8 @@ struct CardFullPreview: View {
 #if os(macOS)
         GeometryReader { geometry in
             ScrollView([.horizontal, .vertical]) {
-                CardPreviewImage(document: document, hdr: hdr, fullResolution: true, original: original)
+                CardPreviewImage(document: document, hdr: hdr, fullResolution: true, original: original,
+                                 geometryLink: geometryLink, seed: seed)
                     .frame(width: geometry.size.width * zoom, height: geometry.size.height * zoom)
             }
             .gesture(MagnifyGesture().onChanged { value in
@@ -255,7 +331,7 @@ struct CardFullPreview: View {
         }
 #else
         NativeZoomablePreview(resetVersion: resetVersion) {
-            CardPreviewImage(document: document, hdr: hdr, fullResolution: true, original: original)
+            CardPreviewImage(document: document, hdr: hdr, fullResolution: true, original: original, seed: seed)
         }
 #endif
     }

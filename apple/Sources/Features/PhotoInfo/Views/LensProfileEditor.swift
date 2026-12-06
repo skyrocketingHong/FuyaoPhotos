@@ -4,9 +4,12 @@ struct LensProfileEditor: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Bindable var session: LensEditingSession
     var inline = false
+    var nameInMotion = false
+    var nameFrame: (CGRect) -> Void = { _ in }
     let apply: (LensProfile) -> Void
     let close: () -> Void
     @State private var confirmDiscard = false
+    @AccessibilityFocusState private var nameFocused: Bool
     private var draft: LensProfileDraft { session.draft }
     private var title: LocalizedStringKey { session.initial.isNew ? "lens.add" : "lens.edit" }
 
@@ -63,7 +66,7 @@ struct LensProfileEditor: View {
         Section {
             identityField("lens.device", text: $session.draft.device)
             identityField("lens.exifModel", text: $session.draft.exifModel)
-            identityField("lens.name", text: $session.draft.name)
+            identityField("lens.name", text: $session.draft.name, sharedName: true)
             identityField("lens.stylePrefix", text: $session.draft.stylePrefix)
             Text("lens.stylePrefix.footer").font(.footnote).foregroundStyle(.secondary)
             numberField("lens.originalMegapixels", text: $session.draft.originalMegapixels, unit: "MP")
@@ -85,15 +88,22 @@ struct LensProfileEditor: View {
         Section { Text("lens.apply.footer").font(.subheadline).foregroundStyle(.secondary) }
     }
 
-    private func identityField(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
+    private func identityField(_ title: LocalizedStringKey, text: Binding<String>, sharedName: Bool = false) -> some View {
         LabeledContent(title) {
-            TextField(title, text: text, axis: .vertical)
+            let field = TextField(title, text: text, axis: .vertical)
                 .labelsHidden()
                 .multilineTextAlignment(.trailing)
 #if !os(macOS)
                 .textInputAutocapitalization(.never)
 #endif
                 .autocorrectionDisabled()
+            if sharedName {
+                field.opacity(nameInMotion ? 0 : 1)
+                    .accessibilityFocused($nameFocused)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { nameFrame($0) }
+                    .onDisappear { nameFrame(.null) }
+                    .task(id: session.id) { nameFocused = true }
+            } else { field }
         }
     }
 

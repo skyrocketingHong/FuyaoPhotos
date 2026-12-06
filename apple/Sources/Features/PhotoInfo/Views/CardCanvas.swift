@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 struct CardCanvas: View {
     @Bindable var session: CardSession
@@ -13,6 +16,11 @@ struct CardCanvas: View {
     @Bindable var preview: CardPreviewState
     @State private var textEditingActive = false
     @FocusState private var focusedField: CardField?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var fullPreviewButtonFocused: Bool
+#if os(macOS)
+    @State private var returningFromFullScreen: UUID?
+#endif
     let inspectorSelection: CardInspectorSelection
 
     var body: some View {
@@ -21,8 +29,13 @@ struct CardCanvas: View {
 #if os(macOS)
                 if preview.fullScreen {
                     CardFullPreview(document: document, hdr: preview.hdr, original: preview.original,
-                                    close: { preview.fullScreen = false })
-                } else { workspace(document, size: geometry.size) }
+                                    seed: preview.fullScreenSeed, geometryLink: zoom,
+                                    close: closeFullPreview)
+                        .transition(.identity)
+                } else {
+                    workspace(document, size: geometry.size)
+                        .transition(.identity)
+                }
 #else
                 workspace(document, size: geometry.size)
 #endif
@@ -36,6 +49,7 @@ struct CardCanvas: View {
             finishEditing()
             preview.playing = false
             preview.original = false
+            preview.releaseFullScreenSeed()
         }
         .onChange(of: preview.fullScreen) { _, fullScreen in
             if fullScreen { finishEditing() }
@@ -46,17 +60,19 @@ struct CardCanvas: View {
     private func workspace(_ document: CardDocument, size: CGSize) -> some View {
         let metrics = PhotoPreviewMetrics(available: size)
         return PhotoPreviewPage(sourceURL: document.sourceURL, metrics: metrics,
-            imageAspectRatio: CGFloat(document.metadata.width) / CGFloat(max(1, document.metadata.height))) {
+            imageAspectRatio: CGFloat(document.metadata.width) / CGFloat(max(1, document.metadata.height)),
+            allowsMediaOverflow: allowsPreviewOverflow) {
             CardFilmstrip(session: session, preview: preview, zoom: zoom,
-                          processing: textEditingActive || preview.isRendering)
-                .photoDevelopEffect()
+                          processing: textEditingActive || preview.isRendering, allowsPreviewOverflow: allowsPreviewOverflow)
+                .photoDevelopEffect(whenInserted: !allowsPreviewOverflow)
         } accessories: {
             CardActionStrip(document: document, preview: preview, photoCount: session.documents.count,
                             replaceConfirmation: $replaceConfirmation, closeConfirmation: $closeConfirmation,
-                            open: open, save: save, close: close,
+                            open: open, save: save, close: close, showFullPreview: { openFullPreview(document) },
                             confirmReplace: confirmReplace, confirmClose: confirmClose,
                             saving: session.saving, completed: session.progress, total: session.total,
-                            saved: session.savedCount != nil && session.errorMessage == nil)
+                            saved: session.savedCount != nil && session.errorMessage == nil,
+                            fullPreviewButtonFocus: $fullPreviewButtonFocused)
         } content: {
             CardAdjustmentPanel(document: document, selection: inspectorSelection, textEditingActive: $textEditingActive,
                                 expanded: metrics.isWide, focusedField: $focusedField)
@@ -66,9 +82,14 @@ struct CardCanvas: View {
         .navigationDestination(isPresented: $preview.fullScreen) {
             // Photos-style zoom push from the canvas photo; registered here, outside
             // the filmstrip's lazy pager.
-            CardFullPreview(document: document, hdr: preview.hdr, original: preview.original)
-                .navigationTransition(.zoom(sourceID: document.id, in: zoom))
+            let destination = CardFullPreview(document: document, hdr: preview.hdr, original: preview.original,
+                                              seed: preview.fullScreenSeed)
                 .toolbarVisibility(.hidden, for: .tabBar)
+            if #available(iOS 27, *) {
+                destination.navigationTransition(reduceMotion ? AnyNavigationTransition(.crossFade)
+                    : AnyNavigationTransition(.zoom(sourceID: document.id, in: zoom)))
+            } else if reduceMotion { destination }
+            else { destination.navigationTransition(.zoom(sourceID: document.id, in: zoom)) }
         }
 #endif
     }
@@ -77,6 +98,43 @@ struct CardCanvas: View {
         focusedField = nil
         textEditingActive = false
     }
+
+    private func openFullPreview(_ document: CardDocument) {
+#if os(macOS)
+        returningFromFullScreen = nil
+        withAnimation(fullScreenAnimation) { preview.openFullScreen(for: document) }
+#else
+        preview.openFullScreen(for: document)
+#endif
+    }
+
+    private var allowsPreviewOverflow: Bool {
+#if os(macOS)
+        returningFromFullScreen != nil
+#else
+        false
+#endif
+    }
+
+#if os(macOS)
+    private func closeFullPreview() {
+        let request = UUID()
+        let animation = fullScreenAnimation
+        if animation != nil { returningFromFullScreen = request }
+        withAnimation(animation, completionCriteria: .removed) {
+            preview.fullScreen = false
+        } completion: {
+            if returningFromFullScreen == request { returningFromFullScreen = nil }
+            if !preview.fullScreen { fullPreviewButtonFocused = true }
+        }
+    }
+
+    private var fullScreenAnimation: Animation? {
+        guard !reduceMotion else { return nil }
+        let duration = NSApp.currentEvent?.type == .keyDown ? 0.28 : Double(PhotoMotionTokens.themeMillis) / 1000
+        return .timingCurve(0.32, 0.72, 0, 1, duration: duration)
+    }
+#endif
 }
 
 private struct CardActionStrip: View {
@@ -88,12 +146,14 @@ private struct CardActionStrip: View {
     let open: () -> Void
     let save: () -> Void
     let close: () -> Void
+    let showFullPreview: () -> Void
     let confirmReplace: () -> Void
     let confirmClose: () -> Void
     let saving: Bool
     let completed: Int
     let total: Int
     let saved: Bool
+    let fullPreviewButtonFocus: AccessibilityFocusState<Bool>.Binding
     var body: some View {
         GeometryReader { geometry in
             let visible = visibleTools(for: geometry.size.width)
@@ -161,10 +221,8 @@ private struct CardActionStrip: View {
         case .compare:
             CircularIconToggle("card.compare", systemImage: "square.on.square", isOn: $preview.original)
         case .full:
-            CircularIconButton("card.preview.full", systemImage: "arrow.up.left.and.arrow.down.right") {
-                preview.playing = false
-                preview.fullScreen = true
-            }
+            CircularIconButton("card.preview.full", systemImage: "arrow.up.left.and.arrow.down.right", action: showFullPreview)
+                .accessibilityFocused(fullPreviewButtonFocus)
         case .open:
             CircularIconButton("card.open", systemImage: "photo.badge.plus", action: open)
                 .confirmationDialog(replacePrompt, isPresented: $replaceConfirmation, titleVisibility: .visible) {
@@ -231,10 +289,7 @@ private struct CardActionStrip: View {
         case .compare:
             Toggle("card.compare", systemImage: "square.on.square", isOn: $preview.original)
         case .full:
-            Button("card.preview.full", systemImage: "arrow.up.left.and.arrow.down.right") {
-                preview.playing = false
-                preview.fullScreen = true
-            }
+            Button("card.preview.full", systemImage: "arrow.up.left.and.arrow.down.right", action: showFullPreview)
         case .open:
             Button("card.open", systemImage: "photo.badge.plus", action: open)
         case .save, .close, .more:
@@ -248,69 +303,89 @@ private struct CardFilmstrip: View {
     let preview: CardPreviewState
     let zoom: Namespace.ID
     let processing: Bool
+    var allowsPreviewOverflow = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack {
-#if os(macOS)
-            if let document=session.current {
-                CardPreviewSurface(document:document,controls:preview,zoom:zoom).id(document.id)
-                    .modifier(ProcessingVeil(active: processing, pulse: preview.isRendering))
-                    .aspectRatio(CGFloat(document.metadata.width)/CGFloat(document.metadata.height),contentMode:.fit)
-                    .frame(maxWidth:.infinity,maxHeight:.infinity)
-            }
-#else
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                ForEach(session.documents) { document in
-                    Group {
-                        if document.id==session.selectedID {
-                            CardPreviewSurface(document:document,controls:preview,zoom:zoom)
-                        } else if abs((session.documents.firstIndex { $0.id==document.id } ?? 0)-selectedIndex)<=1 {
-                            CardNeighborPreview(document:document,hdr:preview.hdr)
-                        } else { Color.clear }
-                    }
-                    .aspectRatio(CGFloat(document.metadata.width)/CGFloat(document.metadata.height),contentMode:.fit)
-                    .containerRelativeFrame(.horizontal)
-                    .frame(maxHeight: .infinity, alignment: .center)
-                    .id(document.id)
-                }
-                }
-                .frame(maxHeight: .infinity)
-                .scrollTargetLayout()
-            }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: Binding(get: { session.selectedID }, set: { id in
-                if let id, session.documents.contains(where: { $0.id == id }) { session.selectedID = id }
-            }))
-            .scrollIndicators(.hidden)
-            .modifier(ProcessingVeil(active: processing, pulse: preview.isRendering))
-#endif
-            if session.documents.count>1 {
+            photoPages
+                .modifier(ProcessingVeil(active: processing, pulse: preview.isRendering))
+            if session.documents.count > 1 {
                 HStack {
-                    CircularIconButton("card.previous",systemImage:"chevron.left") { move(-1) }
-                        .disabled(selectedIndex==0)
+                    CircularIconButton("card.previous", systemImage: "chevron.left") { move(-1) }
+                        .disabled(selectedIndex == 0)
                     Spacer()
-                    CircularIconButton("card.next",systemImage:"chevron.right") { move(1) }
-                        .disabled(selectedIndex==session.documents.count-1)
+                    CircularIconButton("card.next", systemImage: "chevron.right") { move(1) }
+                        .disabled(selectedIndex == session.documents.count - 1)
                 }
                 .padding(.horizontal, 8)
                 .frame(maxHeight: .infinity)
-                Text("card.photo.position \(selectedIndex+1) \(session.documents.count)")
+                Text("card.photo.position \(selectedIndex + 1) \(session.documents.count)")
                     .font(.caption.monospacedDigit())
+                    .contentTransition(reduceMotion ? .opacity : .identity)
+                    .animation(reduceMotion ? .easeInOut(duration: Double(PhotoMotionTokens.reducedFadeMillis) / 1000) : nil,
+                               value: selectedIndex)
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(.thinMaterial, in: .capsule)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, 8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, 8)
             }
         }
     }
-    private var selectedIndex:Int { session.documents.firstIndex { $0.id==session.selectedID } ?? 0 }
-    private func move(_ amount:Int) {
-        let next=selectedIndex+amount
-        if session.documents.indices.contains(next) {
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.24)) {
-                session.selectedID = session.documents[next].id
+
+    private var photoPages: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(Array(session.documents.enumerated()), id: \.element.id) { index, document in
+                    Group {
+                        if index == selectedIndex || (!allowsPreviewOverflow && abs(index - selectedIndex) == 1) {
+                            CardPreviewSurface(document: document, controls: preview, zoom: zoom, session: session)
+                        } else {
+                            Color.clear
+                        }
+                    }
+                    .aspectRatio(CGFloat(document.metadata.width) / CGFloat(document.metadata.height), contentMode: .fit)
+                    .containerRelativeFrame(.horizontal)
+                    .frame(maxHeight: .infinity)
+                    .accessibilityHidden(document.id != session.selectedID)
+                    .id(document.id)
+                }
             }
+            .frame(maxHeight: .infinity)
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: Binding(get: { session.selectedID }, set: { id in
+#if os(iOS)
+            if let id, session.documents.contains(where: { $0.id == id }) { select(id) }
+#endif
+        }))
+        .scrollIndicators(.hidden)
+#if os(macOS)
+        .scrollClipDisabled(allowsPreviewOverflow)
+        .scrollDisabled(true) // The existing arrow controls own desktop paging.
+#endif
+    }
+
+    private var selectedIndex: Int { session.documents.firstIndex { $0.id == session.selectedID } ?? 0 }
+
+    private func select(_ id: UUID) {
+        guard id != session.selectedID else { return }
+        preview.finishLivePlayback()
+        preview.original = false
+        session.selectedID = id
+    }
+
+    private func move(_ amount: Int) {
+        let next = selectedIndex + amount
+        guard session.documents.indices.contains(next) else { return }
+#if os(macOS)
+        let duration = Double(PhotoMotionTokens.controlMillis) / 1000
+#else
+        let duration = 0.24
+#endif
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: duration)) {
+            select(session.documents[next].id)
         }
     }
 }

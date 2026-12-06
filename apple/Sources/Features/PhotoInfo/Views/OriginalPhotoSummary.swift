@@ -15,6 +15,7 @@ import SwiftUI
 struct OriginalSummaryPhoto: View {
     let document: CardDocument
     let state: OriginalSummaryState
+    var onFrame: (() -> Void)? = nil
     @Environment(\.scenePhase) private var scenePhase
     /// No zoom destination lives here; the surface only needs a namespace to satisfy its initializer.
     @Namespace private var idleZoom
@@ -26,7 +27,7 @@ struct OriginalSummaryPhoto: View {
                     .resizable().scaledToFit()
                     .accessibilityLabel(Text("photo.depth.layer"))
             } else {
-                CardPreviewSurface(document: document, controls: state.preview, zoom: idleZoom)
+                CardPreviewSurface(document: document, controls: state.preview, zoom: idleZoom, onFrame: onFrame)
             }
         }
         .task(id: document.sourceURL) {

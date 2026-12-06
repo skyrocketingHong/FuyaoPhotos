@@ -6,7 +6,6 @@ struct RegularCardInspector: View {
     @Binding var textEditingActive: Bool
     @FocusState.Binding var focusedField: CardField?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geometry in
@@ -27,28 +26,10 @@ struct RegularCardInspector: View {
                         .padding(.horizontal, PhotoPageLayout.margin)
                         .padding(.bottom, 16)
                 }
-                ScrollViewReader { proxy in
-                    Form {
-                        if selection.mode == .information {
-                            Section("card.group.photo") { fieldRows([.device, .camera, .imageSize]) }
-                            Section("card.group.capture") { fieldRows([.focalLength, .exposure, .aperture, .iso, .photographicStyle]) }
-                            Section("card.group.credit") { fieldRows([.author, .location]) }
-                        } else {
-                            Section("card.group.layout") { styleRows([.scale, .textScale, .rightInset, .bottomInset]) }
-                            Section("card.group.appearance") { styleRows([.opacity, .blur, .cornerRadius]) }
-                        }
-                    }
-                    .photoPageForm()
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: selection.mode)
-                    .task(id: ScrollTarget(documentID: document.id, mode: selection.mode)) {
-                        await Task.yield()
-                        guard !Task.isCancelled else { return }
-                        if selection.mode == .information { proxy.scrollTo(selection.field, anchor: .center) }
-                        else { proxy.scrollTo(selection.adjustment, anchor: .center) }
-                    }
-#if os(iOS)
-                    .scrollDismissesKeyboard(.interactively)
-#endif
+                SegmentedContent(showsTrailing: selection.mode == .style) {
+                    inspectorForm(.information)
+                } trailing: {
+                    inspectorForm(.style)
                 }
                 ViewThatFits(in: .horizontal) {
                     HStack { restoreActions }
@@ -72,6 +53,32 @@ struct RegularCardInspector: View {
 #endif
     }
 
+    private func inspectorForm(_ mode: CardInspectorSelection.Mode) -> some View {
+        ScrollViewReader { proxy in
+            Form {
+                if mode == .information {
+                    Section("card.group.photo") { fieldRows([.device, .camera, .imageSize]) }
+                    Section("card.group.capture") { fieldRows([.focalLength, .exposure, .aperture, .iso, .photographicStyle]) }
+                    Section("card.group.credit") { fieldRows([.author, .location]) }
+                } else {
+                    Section("card.group.layout") { styleRows([.scale, .textScale, .rightInset, .bottomInset]) }
+                    Section("card.group.appearance") { styleRows([.opacity, .blur, .cornerRadius]) }
+                }
+            }
+            .photoPageForm()
+            .task(id: ScrollTarget(documentID: document.id, mode: selection.mode)) {
+                guard selection.mode == mode else { return }
+                await Task.yield()
+                guard !Task.isCancelled, selection.mode == mode else { return }
+                if mode == .information { proxy.scrollTo(selection.field, anchor: .center) }
+                else { proxy.scrollTo(selection.adjustment, anchor: .center) }
+            }
+#if os(iOS)
+            .scrollDismissesKeyboard(.interactively)
+#endif
+        }
+    }
+
     private struct ScrollTarget: Hashable {
         let documentID: UUID
         let mode: CardInspectorSelection.Mode
@@ -81,7 +88,7 @@ struct RegularCardInspector: View {
         ForEach(fields) { field in
             VStack(alignment: .leading, spacing: 6) {
                 Text(LocalizedStringKey(field.titleKey)).font(.subheadline).foregroundStyle(.secondary)
-                TextField(LocalizedStringKey(field.titleKey), text: $document.card[field], axis: .vertical)
+                TextField(LocalizedStringKey(field.titleKey), text: fieldBinding(field), axis: .vertical)
                     .labelsHidden().textFieldStyle(.roundedBorder)
                     .lineLimit(1...5)
                     .focused($focusedField, equals: field)
@@ -91,6 +98,13 @@ struct RegularCardInspector: View {
             }
             .id(field)
         }
+    }
+
+    private func fieldBinding(_ field: CardField) -> Binding<String> {
+        Binding(get: { document.card[field] }, set: { value in
+            guard selection.mode == .information else { return }
+            document.card[field] = value
+        })
     }
 
     private func styleRows(_ adjustments: [CardAdjustment]) -> some View {
