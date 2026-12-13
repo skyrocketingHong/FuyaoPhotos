@@ -1,4 +1,8 @@
-# Fuyao Photos icon SVG set
+# Fuyao Photos launcher icons
+
+The [Android resources](../../../android/app/src/main/res/) contain the current Fuyao Icon Suite artwork. The regular and round adaptive icons share a transparent 432 × 432 foreground, a gradient background with day and night palettes, and a monochrome vector for themed icons. The density-specific mipmaps provide flat versions. `play_store_512.png` is the separate Google Play listing artwork.
+
+## Previous landscape design
 
 Canvas: `108 × 108`, matching the Android adaptive icon coordinate system used by the project.
 
@@ -19,4 +23,4 @@ Exports:
 - `FuyaoPhotos-foreground.svg`: transparent foreground for Android adaptive icon use
 - `layers/*.svg`: one editable component per SVG; every file shares the same 108×108 viewBox and can be stacked without repositioning
 
-The Android foreground keeps the photo and information-card composition from the Icon Composer source. Its enlarged sun, tightened mountains, and left-shifted card follow the current `FuyaoPhoto.icon` default export while staying inside the Android adaptive-icon safe area. The monochrome launcher resource uses the same geometry.
+These editable SVGs document the previous design. The app no longer uses them.

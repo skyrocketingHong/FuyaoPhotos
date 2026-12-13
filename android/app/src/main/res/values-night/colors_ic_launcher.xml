@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fuyao_ic_bg_start">#FF221A16</color>
+    <color name="fuyao_ic_bg_end">#FF120E0C</color>
+    <color name="fuyao_ic_bg_glow">#33FB923C</color>
+</resources>

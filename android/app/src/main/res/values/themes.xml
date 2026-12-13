@@ -9,5 +9,4 @@
     <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowBackground">#F8FAF8</item>
   </style>
-  <color name="launcher_background">#14382F</color>
 </resources>
