@@ -10,6 +10,7 @@ from pathlib import Path
 
 APPLE_ROOT = Path(__file__).resolve().parent.parent
 PROJECT = APPLE_ROOT / "FuyaoPhotos.xcodeproj" / "project.pbxproj"
+VERSION = APPLE_ROOT.parent / "shared" / "Version.xcconfig"
 COUNTER = APPLE_ROOT / ".build-counter"
 LOCK = APPLE_ROOT / ".build" / "build-counter.lock"
 
@@ -17,16 +18,18 @@ LOCK = APPLE_ROOT / ".build" / "build-counter.lock"
 def single_project_value(pattern: str, source: str, name: str) -> str:
     values = set(re.findall(pattern, source))
     if len(values) != 1:
-        raise ValueError(f"Expected one shared {name} value in the Xcode project; found {sorted(values)}")
+        raise ValueError(f"Expected one shared {name} value; found {sorted(values)}")
     return values.pop()
 
 
 def read_project_version() -> tuple[int, str, str]:
     source = PROJECT.read_text(encoding="utf-8")
     baseline = int(single_project_value(r"\bCURRENT_PROJECT_VERSION = ([0-9]+);", source, "CURRENT_PROJECT_VERSION"))
-    marketing = single_project_value(r"\bMARKETING_VERSION = ([0-9]+\.[0-9]+\.[0-9]+);", source, "MARKETING_VERSION")
-    major, minor, patch = map(int, marketing.split("."))
-    if major != 27 or not 0 <= minor <= 25 or patch != 0:
+    marketing = single_project_value(
+        r"(?m)^MARKETING_VERSION[ \t]*=[ \t]*((?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2})$",
+        VERSION.read_text(encoding="utf-8"), "MARKETING_VERSION")
+    major, minor, _ = map(int, marketing.split("."))
+    if major != 27 or not 0 <= minor <= 25:
         raise ValueError(f"No Build Train mapping for marketing version {marketing}")
     return baseline, marketing, f"1{chr(ord('A') + minor)}"
 

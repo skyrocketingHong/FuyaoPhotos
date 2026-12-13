@@ -8,7 +8,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appMarketingVersion = "27.1"
+val appMarketingVersion = Properties().apply {
+    rootProject.file("../shared/Version.xcconfig").inputStream().use { load(it) }
+}.getProperty("MARKETING_VERSION").also {
+    require(it.matches(Regex("""(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}"""))) {
+        "Invalid MARKETING_VERSION in shared/Version.xcconfig"
+    }
+}.removeSuffix(".0")
 val appBuildTrain = "1B"
 val appBuildSequenceOffset = 78
 val androidVersionBase = 272

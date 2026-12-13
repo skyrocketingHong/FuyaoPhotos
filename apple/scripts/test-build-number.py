@@ -18,7 +18,11 @@ class BuildNumberTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="Fuyao counter tests ")
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name) / "apple"
+        self.version = self.root.parent / "shared" / "Version.xcconfig"
+        self.version.parent.mkdir()
+        shutil.copy2(APPLE_ROOT.parent / "shared" / "Version.xcconfig", self.version)
+        self.marketing = self.version.read_text().split("=")[1].strip()
         for relative in ("scripts/reserve-build-number.py", "FuyaoPhotos.xcodeproj/project.pbxproj", "Sources/App/Info.plist"):
             destination = self.root / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -59,14 +63,20 @@ class BuildNumberTests(unittest.TestCase):
             info = self.read_output()
             self.assertEqual(info["CFBundleVersion"], str(expected))
             self.assertEqual(info["FuyaoBuildTrain"], f"1B{expected}")
-            self.assertEqual(info["CFBundleShortVersionString"], "27.1.0")
+            self.assertEqual(info["CFBundleShortVersionString"], self.marketing)
             self.assertEqual(self.counter.read_text().strip(), str(expected))
-            self.assertEqual(receipt.read_text().strip(), f"{expected} 1B{expected} 27.1.0")
+            self.assertEqual(receipt.read_text().strip(), f"{expected} 1B{expected} {self.marketing}")
             self.assertTrue(self.output.read_bytes().startswith(b"bplist00"))
             self.assertEqual(self.output.stat().st_mode & 0o777, 0o644)
             for key in ("CFBundleIdentifier", "NSPhotoLibraryUsageDescription", "UIApplicationSceneManifest"):
                 self.assertEqual(info[key], processed[key])
         self.assertEqual(template.read_bytes(), original)
+
+    def test_patch_preserves_train_and_counter(self):
+        for offset, version in enumerate(("27.1.0", "27.1.1", "27.1.10"), start=1):
+            self.version.write_text(f"MARKETING_VERSION = {version}\n")
+            number = self.baseline + offset
+            self.assertEqual(self.run_script().stdout.split(), [str(number), f"1B{number}", version])
 
     def test_pair_reuses_reservation_without_incrementing_twice(self):
         number, train, _ = self.run_script().stdout.split()
