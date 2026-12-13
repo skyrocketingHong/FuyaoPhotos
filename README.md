@@ -1,6 +1,12 @@
 <p align="center">English | <a href="README_ZH.md">简体中文</a></p>
-<p align="center"><img src="assets/readme/app-icon.svg" width="112" height="112" alt="Fuyao Photo Info app icon"></p>
-<h1 align="center">Fuyao Photo Info</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/icon_dark_512.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/icon_light_512.png">
+    <img src="assets/readme/icon_light_512.png" width="128" height="128" alt="Fuyao Photos app icon">
+  </picture>
+</p>
+<h1 align="center">Fuyao Photos</h1>
 <p align="center">A compact frosted camera-information card, inside the photograph.</p>
 <p align="center">
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android 8.0+">
@@ -10,7 +16,7 @@
 
 ## Download
 
-Download the [latest release](https://github.com/skyrocketingHong/FuyaoPhotoInfo/releases/latest). Choose the **universal** APK if unsure of your device architecture. Requires Android 8.0 or later; HDR display requires Android 14+ and compatible hardware.
+Download the [latest release](https://github.com/skyrocketingHong/FuyaoPhotos/releases/latest). Choose the **universal** APK if unsure of your device architecture. Requires Android 8.0 or later; HDR display requires Android 14+ and compatible hardware.
 
 ## Showcase
 
@@ -51,11 +57,11 @@ Apple and the credited photographers retain their respective image rights. See [
 
 ## Usage
 
-1. Open one photo, select multiple photos, or share images from your gallery to **Fuyao Photo Info**. Use **Import from Files (original)** for HDR/Motion Photos.
+1. Open one photo, select multiple photos, or share images from your gallery to **Fuyao Photos**. Use **Import from Files (original)** for HDR/Motion Photos.
 2. Edit the information and card style. Swipe horizontally to switch photos in a batch.
 3. Choose **Save**, select the format, JPEG quality and metadata options, then save the full selection.
 
-On Android 10+, exports are saved to `Pictures/FuyaoPhotoInfo`. Android 8/9 uses a file picker for one photo or a folder picker for a batch. Original files remain unchanged; completed exports can be shared from the app.
+On Android 10+, exports are saved to `Pictures/FuyaoPhotos`. Android 8/9 uses a file picker for one photo or a folder picker for a batch. Original files remain unchanged; completed exports can be shared from the app.
 
 Save global defaults in **Settings → Default save options**. Each save starts with these defaults; temporary choices apply to that save only. The completion notice offers **Open** (the last successful export) and **Share** (all successful exports).
 
@@ -98,7 +104,7 @@ Motion playback uses the original video. The HDR preview switch does not remove 
 
 The reference style combines SF Compact Rounded Medium with selected SF Mono Medium digits when those fonts are available. This is an approximation of the screenshots, not a confirmed identification of Apple's original fonts. Builds without the local font files use Android system fonts. Imported TTF/OTF/TTC fonts apply to the entire card and can be up to 10 MB.
 
-Font binaries are excluded from the repository. See [font setup and licensing](app/src/main/assets/fonts/README.md) before building with Apple fonts.
+Font binaries are excluded from the repository. See [font setup and licensing](android/app/src/main/assets/fonts/README.md) before building with Apple fonts.
 
 ## Privacy
 
@@ -112,6 +118,8 @@ Font binaries are excluded from the repository. See [font setup and licensing](a
 Requires **JDK 17** or a compatible newer JDK and **Android SDK Platform 37**. Gradle 9.6.1 is included through the Wrapper. Configure `JAVA_HOME` and `ANDROID_HOME` as needed; uncached dependencies require network access.
 
 ```bash
+cd android
+
 # Optional on macOS, subject to the font licenses.
 bash scripts/copy-macos-font.sh
 
@@ -145,14 +153,14 @@ A successful installation prints `Success`. If signatures differ, rebuild with t
 | Release | None | Configured private key, or local debug key |
 | Release Unsigned | `.unsigned` | None |
 
-Configure private signing using [signing.properties.example](signing.properties.example). Signed variants enable APK v1/v2; unsigned variants require signing before installation. No private key is included. Release builds use R8 and resource shrinking.
+Configure private signing using [signing.properties.example](android/signing.properties.example). Signed variants enable APK v1/v2; unsigned variants require signing before installation. No private key is included. Release builds use R8 and resource shrinking.
 
 ### Versions and APK names
 
-Marketing version **27.0** uses build train **1A**. Each build increments the local sequence; all variants and ABIs in that invocation share it. APKs are available for arm64-v8a, armeabi-v7a, x86, x86_64 and universal:
+Android and Apple share the [product version](shared/Version.xcconfig). Android builds use the **1B** train. All variants and ABIs in one build share a sequence number. APKs are available for arm64-v8a, armeabi-v7a, x86, x86_64 and universal.
 
 ```text
-FuyaoPhotoInfo-applicationId-27.0(1Asequence)-ABI-variant.apk
+FuyaoPhotos-applicationId-version(1Bsequence)-ABI-variant.apk
 ```
 
 ### Tests
@@ -163,7 +171,7 @@ The build script runs JVM unit tests and Android Harmony DOM compatibility tests
 
 Kotlin · Jetpack Compose / Material 3 · Camera2 · ExifInterface 1.4.2 · AGP 9.2.1 · compile/target SDK 37.
 
-Application ID: `ing.fuyaoskyrocket.photoinfo`. Application sources are under `app/src/main/java/ing/fuyaoskyrocket/photoinfo/`:
+Application ID: `ing.fuyaoskyrocket.photoinfo`. Application sources are under `android/app/src/main/java/ing/fuyaoskyrocket/photoinfo/`:
 
 | Directory | Purpose |
 | --- | --- |
@@ -180,7 +188,7 @@ Original source is `AGPL-3.0-only`; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## Apple-related notice
 
-Fuyao Photo Info is an independent third-party project. It is not developed, sponsored or endorsed by, or affiliated with, Apple Inc. Apple, iPhone and macOS are trademarks of Apple Inc.; other names and materials remain the property of their respective owners.
+Fuyao Photos is an independent third-party project. It is not developed, sponsored or endorsed by, or affiliated with, Apple Inc. Apple, iPhone and macOS are trademarks of Apple Inc.; other names and materials remain the property of their respective owners.
 
 References to Apple products, fonts and visual styles describe the project's references and implementation only. The information-card measurements are estimates from reference images, not official Apple specifications, design resources or a claim of certification.
 

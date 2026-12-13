@@ -1,6 +1,12 @@
 <p align="center"><a href="README.md">English</a> | 简体中文</p>
-<p align="center"><img src="assets/readme/app-icon.svg" width="112" height="112" alt="Fuyao Photo Info 应用图标"></p>
-<h1 align="center">Fuyao Photo Info</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/icon_dark_512.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/icon_light_512.png">
+    <img src="assets/readme/icon_light_512.png" width="128" height="128" alt="Fuyao Photos 应用图标">
+  </picture>
+</p>
+<h1 align="center">Fuyao Photos</h1>
 <p align="center">直接嵌入照片的紧凑磨砂拍摄信息卡。</p>
 <p align="center">
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android 8.0+">
@@ -10,7 +16,7 @@
 
 ## 下载
 
-前往 [Releases](https://github.com/skyrocketingHong/FuyaoPhotoInfo/releases/latest) 下载。不了解设备架构时选择 **universal** 通用安装包。支持 Android 8.0 及以上，HDR 显示需要 Android 14+ 和兼容硬件。
+前往 [Releases](https://github.com/skyrocketingHong/FuyaoPhotos/releases/latest) 下载。不了解设备架构时选择 **universal** 通用安装包。支持 Android 8.0 及以上，HDR 显示需要 Android 14+ 和兼容硬件。
 
 ## 效果展示
 
@@ -51,11 +57,11 @@ Apple 与画面署名摄影者保留各自的图片权利，详见[素材来源�
 
 ## 使用
 
-1. 打开一张照片、一次选择多张，或从相册分享到 **Fuyao Photo Info**。HDR/动态照片建议使用“从文件导入（原片）”。
+1. 打开一张照片、一次选择多张，或从相册分享到 **Fuyao Photos**。HDR/动态照片建议使用“从文件导入（原片）”。
 2. 修改拍摄信息和卡片样式；多图可横向切换编辑。
 3. 点击“保存”，选择格式、JPEG 质量及元数据选项，保存本次全部照片。
 
-Android 10+ 保存至 `Pictures/FuyaoPhotoInfo`；Android 8/9 单张选择保存位置，多张选择输出文件夹。原片保持不变，导出后可直接分享。
+Android 10+ 保存至 `Pictures/FuyaoPhotos`；Android 8/9 单张选择保存位置，多张选择输出文件夹。原片保持不变，导出后可直接分享。
 
 在“设置 → 默认保存选项”中保存长期偏好。每次保存从全局默认开始，临时选择只对本次保存生效。完成提示提供“打开”（最后一张成功导出图片）和“分享”（全部成功项）。
 
@@ -98,7 +104,7 @@ JPEG 底图和增益图会重新编码，视频和音频不转码。定位与拍
 
 参考样式在字体可用时采用 SF Compact Rounded Medium 与部分 SF Mono Medium 数字混排，属于截图近似方案，未确认 Apple 原始字体。不包含本地字体文件的构建使用 Android 系统字体。导入 TTF/OTF/TTC 后整张卡片使用该字体，文件最大 10 MB。
 
-字体二进制不包含在仓库中。使用 Apple 字体构建前，请参阅[字体配置与许可说明](app/src/main/assets/fonts/README.md)。
+字体二进制不包含在仓库中。使用 Apple 字体构建前，请参阅[字体配置与许可说明](android/app/src/main/assets/fonts/README.md)。
 
 ## 隐私
 
@@ -112,6 +118,8 @@ JPEG 底图和增益图会重新编码，视频和音频不转码。定位与拍
 需要 **JDK 17** 或兼容的更新 JDK，以及 **Android SDK Platform 37**。工程附带 Gradle 9.6.1 Wrapper。按需设置 `JAVA_HOME` 和 `ANDROID_HOME`，未缓存依赖需要联网下载。
 
 ```bash
+cd android
+
 # macOS 可选，使用受字体许可约束。
 bash scripts/copy-macos-font.sh
 
@@ -145,14 +153,14 @@ PYAPK
 | Release | 无 | 已配置的私钥，或本机调试密钥 |
 | Release Unsigned | `.unsigned` | 无 |
 
-参照 [signing.properties.example](signing.properties.example) 配置私有签名。签名变体启用 APK v1/v2，Unsigned 变体需签名后安装。工程不附带私钥，Release 启用 R8 与资源压缩。
+参照 [signing.properties.example](android/signing.properties.example) 配置私有签名。签名变体启用 APK v1/v2，Unsigned 变体需签名后安装。工程不附带私钥，Release 启用 R8 与资源压缩。
 
 ### 版本与安装包命名
 
-营销版本 **27.0** 使用 **1A** 构建序列。每次构建递增本地序号，同次构建的所有变体和 ABI 共用该序号。提供 arm64-v8a、armeabi-v7a、x86、x86_64 和 universal APK：
+Android 与 Apple 共用[产品版本](shared/Version.xcconfig)。Android 当前使用 **1B** 构建序列，每次构建递增一次，同次构建的所有变体和 ABI 共用该序号。提供 arm64-v8a、armeabi-v7a、x86、x86_64 和 universal APK。
 
 ```text
-FuyaoPhotoInfo-包名-27.0(1A序号)-ABI-变体.apk
+FuyaoPhotos-包名-版本(1B序号)-ABI-变体.apk
 ```
 
 ### 测试
@@ -163,7 +171,7 @@ FuyaoPhotoInfo-包名-27.0(1A序号)-ABI-变体.apk
 
 Kotlin · Jetpack Compose / Material 3 · Camera2 · ExifInterface 1.4.2 · AGP 9.2.1 · compile/target SDK 37。
 
-应用 ID：`ing.fuyaoskyrocket.photoinfo`。应用源码位于 `app/src/main/java/ing/fuyaoskyrocket/photoinfo/`：
+应用 ID：`ing.fuyaoskyrocket.photoinfo`。应用源码位于 `android/app/src/main/java/ing/fuyaoskyrocket/photoinfo/`：
 
 | 目录 | 用途 |
 | --- | --- |
@@ -180,7 +188,7 @@ Kotlin · Jetpack Compose / Material 3 · Camera2 · ExifInterface 1.4.2 · AGP 
 
 ## Apple 相关声明
 
-Fuyao Photo Info 是独立的第三方项目，与 Apple Inc. 无隶属或合作关系，非由 Apple 开发、赞助或认可。Apple、iPhone、macOS 等商标归 Apple Inc. 所有；其他名称及素材的权利归各自权利人所有。
+Fuyao Photos 是独立的第三方项目，与 Apple Inc. 无隶属或合作关系，非由 Apple 开发、赞助或认可。Apple、iPhone、macOS 等商标归 Apple Inc. 所有；其他名称及素材的权利归各自权利人所有。
 
 项目对 Apple 产品、字体及视觉样式的提及仅用于说明参考来源与实现。信息卡的尺寸和排版参数依据参考图片估算，不属于 Apple 官方设计规范、设计资源，也不表示获得 Apple 认证。
 

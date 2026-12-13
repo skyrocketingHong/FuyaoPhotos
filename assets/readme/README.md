@@ -8,7 +8,7 @@ binaries remain excluded from Git.
 
 | File / 文件 | Source / 来源 | Rights / 权利说明 |
 | --- | --- | --- |
-| `app-icon.svg` | Existing Android `ic_launcher_foreground.xml` paths and `launcher_background` color, shown with a rounded adaptive-icon mask. / 沿用现有 Android 图标路径及背景色，以圆角自适应图标蒙版展示。 | Project artwork; AGPL-3.0-only. / 项目图标，适用 AGPL-3.0-only。 |
+| `icon_light_512.png`, `icon_dark_512.png` | Fuyao Icon Suite, Fuyao Photos light and dark icons (512 × 512). / Fuyao Icon Suite 中的 Fuyao Photos 浅色和深色图标 (512 × 512)。 | Project artwork, AGPL-3.0-only. / 项目图标，适用 AGPL-3.0-only。 |
 | `apple-keynote-portrait.png` | Apple keynote reference screenshot, 2560 × 1440, 16:17. / Apple 发布会参考截图，2560 × 1440，16:17。 | Apple and the credited photographer retain their respective rights. / Apple 与画面署名摄影者保留各自权利。 |
 | `apple-keynote-night-sky.png` | Apple keynote reference screenshot, 2560 × 1440, 16:22. / Apple 发布会参考截图，2560 × 1440，16:22。 | Same as above. / 同上。 |
 | `apple-keynote-stairs.png` | Apple keynote reference screenshot, 2560 × 1440, 16:37. / Apple 发布会参考截图，2560 × 1440，16:37。 | Same as above. / 同上。 |

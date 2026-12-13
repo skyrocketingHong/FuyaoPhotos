@@ -43,7 +43,8 @@ agents.md
 # Only the explicitly selected README media is versioned here.
 /assets/readme/*
 !/assets/readme/README.md
-!/assets/readme/app-icon.svg
+!/assets/readme/icon_light_512.png
+!/assets/readme/icon_dark_512.png
 !/assets/readme/apple-keynote-portrait.png
 !/assets/readme/apple-keynote-night-sky.png
 !/assets/readme/apple-keynote-stairs.png
