@@ -23,10 +23,8 @@ android/app/src/main/assets/fonts/*
 *.p12
 __pycache__/
 
-# Local documentation and agent instructions are not versioned.
+# Local design and validation notes
 /docs/
-AGENTS.md
-agents.md
 .zcode
 
 .kotlin/
