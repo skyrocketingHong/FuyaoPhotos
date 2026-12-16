@@ -99,6 +99,7 @@ val privateSigning = listOf("storeFile", "storePassword", "keyAlias", "keyPasswo
 android {
     namespace = "ing.fuyaoskyrocket.photoinfo"
     compileSdk = 37
+    compileSdkMinor = 2
     // Vendored x265 still encoder; 32-bit ABIs build a stub and fall back to the
     // platform encoder at runtime.
     externalNativeBuild {
@@ -145,6 +146,13 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             manifestPlaceholders["appLabel"] = "Fuyao Photos Debug"
+            // Same isolated identity and signer, with the actual release optimizer for device checks.
+            if (providers.gradleProperty("fuyaoOptimizedPreview").orNull == "true") {
+                isDebuggable = false
+                isMinifyEnabled = true
+                isShrinkResources = true
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            }
         }
         create("debugUnsigned") {
             initWith(getByName("debug"))
@@ -222,6 +230,7 @@ val androidDomRuntime = configurations.create("androidDomRuntime") {
 }
 
 dependencies {
+    implementation("ing.fuyaoskyrocket.ui:liquidglass:27.0.0")
     // Android's snapshot DOM on the host, using a JDK 17-compatible runtime.
     // This isolated test configuration is never packaged in the application.
     add(androidDomRuntime.name, "org.robolectric:android-all:14-robolectric-10818077") { isTransitive = false }
@@ -238,9 +247,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    implementation("io.github.kyant0:backdrop:1.0.6")
-    implementation("io.github.kyant0:shapes:1.2.0")
-    implementation("com.materialkolor:material-color-utilities:5.0.1")
+    implementation("com.materialkolor:material-color-utilities:6.1.0")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

@@ -19,7 +19,6 @@ import ing.fuyaoskyrocket.photoinfo.ui.components.EditorWorkspace
 import ing.fuyaoskyrocket.photoinfo.ui.components.PhotoPreviewStage
 import ing.fuyaoskyrocket.photoinfo.ui.components.PhotoPageNavigation
 import ing.fuyaoskyrocket.photoinfo.ui.components.PhotoReassemblyTarget
-import androidx.compose.ui.Alignment
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -32,7 +31,7 @@ fun ColorsScreen(photo: OriginalPhoto?, photos: List<PhotoPageItem>, photoIndex:
     LaunchedEffect(model.hdr, model.info?.hasHdrContent) { onHDR(model.info?.hasHdrContent == true, model.hdr) }
     @Composable fun overview() {
         PhotoReassemblyTarget("colors-photo", ready = !busy) {
-        PhotoImportCard(stringResource(R.string.colors_title), stringResource(R.string.colors_description),
+        PhotoImportCard(stringResource(R.string.colors_description),
             R.drawable.cp_ic_colorize,busy,onGallery,onFiles,onCamera)
         }
     }
@@ -62,7 +61,7 @@ fun ColorsScreen(photo: OriginalPhoto?, photos: List<PhotoPageItem>, photoIndex:
             Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_close), stringResource(R.string.close_photo))
         }
     }
-    FuyaoScaffold("", showTopBar = false) { padding ->
+    FuyaoScaffold(stringResource(R.string.colors_title), showTopBar = photo == null) { padding ->
         if (photo == null) {
             FuyaoFormPage(padding) { overview() }
         } else PhotoWorkspaceCanvas(photo.bitmap, padding) {

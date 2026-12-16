@@ -3,9 +3,6 @@ package ing.fuyaoskyrocket.photoinfo.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandVertically
@@ -13,9 +10,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -23,42 +18,60 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.ContentScale
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
 import ing.fuyaoskyrocket.photoinfo.R
 import ing.fuyaoskyrocket.photoinfo.domain.model.EditorSettings
 import ing.fuyaoskyrocket.photoinfo.domain.model.PhotoSharing
 import ing.fuyaoskyrocket.photoinfo.domain.model.PhotoFeature
 import ing.fuyaoskyrocket.photoinfo.domain.model.StartPage
-import ing.fuyaoskyrocket.photoinfo.ui.components.AboutContent
 import ing.fuyaoskyrocket.photoinfo.ui.components.ExportOptionsControls
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.*
 import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
-import ing.fuyaoskyrocket.photoinfo.domain.motion.PhotoMotionTokens
-import ing.fuyaoskyrocket.photoinfo.ui.components.ThemeReveal
-import ing.fuyaoskyrocket.photoinfo.ui.components.navigationEnter
-import ing.fuyaoskyrocket.photoinfo.ui.components.navigationExit
-import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.graphics.vector.ImageVector
+import ing.fuyaoskyrocket.photoinfo.BuildConfig
+import ing.fuyaoskyrocket.ui.R as UiR
+import androidx.compose.ui.res.vectorResource
+import ing.fuyaoskyrocket.ui.AppUiTheme
+import ing.fuyaoskyrocket.ui.app.*
+import ing.fuyaoskyrocket.ui.component.*
 
-private enum class SettingsCategory(@StringRes val label: Int, @StringRes val description: Int, @DrawableRes val icon: Int) {
+internal const val CategoryRoute = "photo-settings/{category}"
+
+@Composable
+internal fun photoAbout(): About {
+    val project = "https://github.com/skyrocketingHong/FuyaoPhotos"
+    val license = stringResource(UiR.string.fuyao_project_license)
+    return About(
+        description = stringResource(R.string.about_features),
+        author = "扶摇skyrocketing",
+        version = stringResource(R.string.about_version, BuildConfig.MARKETING_VERSION,
+            BuildConfig.BUILD_NUMBER, BuildConfig.BUILD_TYPE),
+        projectUrl = project,
+        sections = listOf(AppSection(stringResource(UiR.string.fuyao_credits), listOf(
+            AppRow.Link("color", "Fuyao Color", "https://github.com/skyrocketingHong/FuyaoColorPicker",
+                stringResource(R.string.about_colors_credit)),
+        ))),
+        loadLibraries = { listOf(
+            LibraryNotice("Fuyao Photos", license, licenses = mapOf("AGPL-3.0-only" to "$project/blob/main/LICENSE")),
+        ) },
+    )
+}
+
+internal enum class SettingsCategory(@StringRes val label: Int, @StringRes val description: Int, @DrawableRes val icon: Int) {
     CARDS(R.string.photo_cards_title, R.string.settings_cards_description, R.drawable.ic_photo_add),
     METADATA(R.string.section_metadata, R.string.settings_metadata_description, R.drawable.ic_info),
     EXPORT(R.string.export_defaults, R.string.settings_export_description, R.drawable.ic_export),
     LENSES(R.string.lens_settings, R.string.settings_lenses_description, R.drawable.ic_photo_info),
-    THEME(R.string.theme_settings, R.string.theme_settings_description, R.drawable.cp_ic_colorize),
     WORKSPACE(R.string.workspace_header, R.string.settings_workspace_description, R.drawable.ic_settings),
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun SettingsScreen(settings:EditorSettings,hasPhoto:Boolean,enabled:Boolean=true,onManageLenses:()->Unit,
+internal fun SettingsScreen(settings: EditorSettings, hasPhoto: Boolean, shared: SettingsScope,
+    category: SettingsCategory?, onOpen: (SettingsCategory) -> Unit, onBack: () -> Unit,
+    enabled: Boolean = true, onManageLenses: () -> Unit,
     onUpdate:((EditorSettings)->EditorSettings)->Unit,onApplyAuthor:()->Unit) {
     var author by rememberSaveable { mutableStateOf(settings.defaultAuthor) }
     var mainFocal by rememberSaveable { mutableStateOf(settings.fallbackMainFocal) }
@@ -71,31 +84,13 @@ fun SettingsScreen(settings:EditorSettings,hasPhoto:Boolean,enabled:Boolean=true
     val sharing = workspace.sharing
     val validMainFocal = settings.copy(fallbackMainFocal = mainFocal).validFocal
     var selectedCategory by rememberSaveable { mutableStateOf(SettingsCategory.CARDS) }
-    val categoryNavigation = rememberNavController()
     val motionEnabled = LocalPhotoMotionEnabled.current
-    val containerMotion = motionEnabled && settings.workspace.predictiveBackStyle != ing.fuyaoskyrocket.photoinfo.domain.model.PredictiveBackStyle.NONE
-
-    ThemeReveal { changeTheme ->
-
-    @Composable fun overview() {
-        FuyaoPageIntro(stringResource(R.string.settings), stringResource(R.string.settings_overview_description), R.drawable.ic_settings)
-    }
 
     @Composable fun categoryContent(category: SettingsCategory, canEdit: () -> Boolean = { enabled }) {
-        FuyaoPageIntro(stringResource(category.label), stringResource(category.description), category.icon)
+        val pad = Modifier.fillMaxWidth().padding(horizontal = AppUiTheme.spacing.paneOuterInset + 16.dp, vertical = 12.dp)
+        FuyaoText(stringResource(category.description), pad, style = AppUiTheme.textStyles.body, color = AppUiTheme.palette.muted)
         when(category) {
-            SettingsCategory.THEME -> ThemeSettingsContent(workspace, enabled = enabled) { update ->
-                if (canEdit()) {
-                    val next = update(workspace)
-                    val colorsChanged = next.appearance != workspace.appearance || next.dynamicTheme != workspace.dynamicTheme ||
-                        next.themeSeed != workspace.themeSeed || next.themePalette != workspace.themePalette ||
-                        next.themeContrast != workspace.themeContrast || next.themeColorSpec != workspace.themeColorSpec ||
-                        next.pureBlackTheme != workspace.pureBlackTheme
-                    val apply = { onUpdate { current -> current.copy(workspace = update(current.workspace)) } }
-                    if (colorsChanged) changeTheme(apply) else apply()
-                }
-            }
-            SettingsCategory.WORKSPACE -> FuyaoFormSection {
+            SettingsCategory.WORKSPACE -> FuyaoSettingsGroup("") {
                 SettingsChoiceRow(stringResource(R.string.workspace_startup), startPage,
                     StartPage.entries.associateWith { stringResource(when(it) {
                         StartPage.MAP -> R.string.photo_map_title; StartPage.EDITOR -> R.string.photo_cards_title
@@ -116,7 +111,7 @@ fun SettingsScreen(settings:EditorSettings,hasPhoto:Boolean,enabled:Boolean=true
                 Column {
                 PhotoFeature.entries.forEach { feature ->
                     val selected = feature in workspace.sharedFeatures
-                    Row(Modifier.fillMaxWidth().heightIn(min=48.dp).toggleable(selected, enabled = enabled && sharing == PhotoSharing.PARTIAL, role=Role.Checkbox,
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min=48.dp).toggleable(selected, enabled = enabled && sharing == PhotoSharing.PARTIAL, role=Role.Checkbox,
                         onValueChange={ checked -> if (canEdit()) onUpdate {
                             it.copy(workspace = it.workspace.copy(sharedFeatures = if (checked)
                                 it.workspace.sharedFeatures + feature else it.workspace.sharedFeatures - feature))
@@ -126,167 +121,98 @@ fun SettingsScreen(settings:EditorSettings,hasPhoto:Boolean,enabled:Boolean=true
                             PhotoFeature.CARDS -> R.string.photo_cards_title; PhotoFeature.METADATA -> R.string.photo_metadata_title
                             PhotoFeature.COLORS -> R.string.colors_title
                         }), Modifier.weight(1f))
-                        Checkbox(selected, onCheckedChange=null, enabled=enabled)
+                        FuyaoCheckbox(selected, onCheckedChange=null, enabled=enabled)
                     }
                 }
                 }
                 }
-                Text(stringResource(R.string.workspace_sharing_hint), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FuyaoText(stringResource(R.string.workspace_sharing_hint), Modifier.padding(16.dp),
+                    style = AppUiTheme.textStyles.metadata, color = AppUiTheme.palette.muted)
             }
-            SettingsCategory.CARDS -> FuyaoFormSection {
-                OutlinedTextField(author,{ value -> if(canEdit() && value.length<=512) {
-                    author=value
-                    onUpdate { it.copy(defaultAuthor=value) }
-                } },Modifier.fillMaxWidth(), enabled=enabled,
-                    label={ Text(stringResource(R.string.field_author)) },maxLines=3,
-                    supportingText={ Text(stringResource(R.string.default_author_hint)) })
-                TextButton(onClick={ if (canEdit()) onApplyAuthor() },enabled=enabled&&hasPhoto) {
-                    Text(stringResource(R.string.apply_author_to_photo))
+            SettingsCategory.CARDS -> FuyaoSettingsGroup("") {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    FuyaoFormField(author, { value -> if (canEdit() && value.length <= 512) {
+                        author = value
+                        onUpdate { it.copy(defaultAuthor = value) }
+                    } }, Modifier.fillMaxWidth(), enabled = enabled,
+                        label = stringResource(R.string.field_author), maxLines = 3,
+                        supportingText = stringResource(R.string.default_author_hint))
+                    FuyaoTextButton(stringResource(R.string.apply_author_to_photo), {
+                        if (canEdit()) onApplyAuthor()
+                    }, enabled = enabled && hasPhoto)
                 }
-                Row(Modifier.fillMaxWidth().heightIn(min=56.dp).toggleable(value=preferLensPixelCount, enabled=enabled, role=Role.Switch,
-                    onValueChange={ value -> if (canEdit()) onUpdate { it.copy(preferLensPixelCount=value) } }), verticalAlignment=Alignment.CenterVertically) {
-                    Text(stringResource(R.string.prefer_lens_pixel_count), Modifier.weight(1f), style=MaterialTheme.typography.bodyLarge)
-                    Switch(preferLensPixelCount, onCheckedChange=null, enabled=enabled)
-                }
-                Text(stringResource(R.string.prefer_lens_pixel_count_hint), style=MaterialTheme.typography.bodySmall,
-                    color=MaterialTheme.colorScheme.onSurfaceVariant)
+                FuyaoSwitchPreference(stringResource(R.string.prefer_lens_pixel_count), preferLensPixelCount,
+                    { value -> if (canEdit()) onUpdate { it.copy(preferLensPixelCount = value) } },
+                    summary = stringResource(R.string.prefer_lens_pixel_count_hint), enabled = enabled)
             }
-            SettingsCategory.EXPORT -> FuyaoFormSection {
-                ExportOptionsControls(exportDefaults,{ value -> if (canEdit()) onUpdate { it.copy(exportDefaults=value.photoSave()) } }, enabled=enabled)
-                Text(stringResource(R.string.export_defaults_hint), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                HorizontalDivider()
-                val x265Available=ing.fuyaoskyrocket.photoinfo.platform.HevcEncoders.x265Available
-                val encoderLabel=stringResource(R.string.hevc_encoder)
-                Row(Modifier.fillMaxWidth().heightIn(min=56.dp).toggleable(
-                        value=hevcEncoder==ing.fuyaoskyrocket.photoinfo.platform.HevcEncoderKind.X265,
-                        enabled=enabled&&x265Available,role=Role.Switch,
-                        onValueChange={ value -> if (canEdit()) onUpdate { it.copy(hevcEncoder=if(value)
-                            ing.fuyaoskyrocket.photoinfo.platform.HevcEncoderKind.X265
-                            else ing.fuyaoskyrocket.photoinfo.platform.HevcEncoderKind.PLATFORM) } }),
-                    verticalAlignment=Alignment.CenterVertically) {
-                    Text(encoderLabel,Modifier.weight(1f),style=MaterialTheme.typography.bodyLarge)
-                    Switch(hevcEncoder==ing.fuyaoskyrocket.photoinfo.platform.HevcEncoderKind.X265,
-                        onCheckedChange=null,enabled=enabled&&x265Available)
-                }
-                Text(stringResource(if(x265Available)R.string.hevc_encoder_hint else R.string.hevc_encoder_unavailable),
-                    style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            SettingsCategory.EXPORT -> FuyaoSettingsGroup("") {
+                ExportOptionsControls(exportDefaults, { value ->
+                    if (canEdit()) onUpdate { it.copy(exportDefaults = value.photoSave()) }
+                }, enabled = enabled)
+                FuyaoText(stringResource(R.string.export_defaults_hint), Modifier.padding(16.dp),
+                    style = AppUiTheme.textStyles.metadata, color = AppUiTheme.palette.muted)
+                val x265 = ing.fuyaoskyrocket.photoinfo.platform.HevcEncoders.x265Available
+                FuyaoSwitchPreference(stringResource(R.string.hevc_encoder),
+                    hevcEncoder == ing.fuyaoskyrocket.photoinfo.platform.HevcEncoderKind.X265,
+                    { value -> if (canEdit() && x265) onUpdate { it.copy(hevcEncoder = if (value)
+                        ing.fuyaoskyrocket.photoinfo.platform.HevcEncoderKind.X265
+                        else ing.fuyaoskyrocket.photoinfo.platform.HevcEncoderKind.PLATFORM) } },
+                    summary = stringResource(if (x265) R.string.hevc_encoder_hint else R.string.hevc_encoder_unavailable),
+                    enabled = enabled && x265)
             }
-            SettingsCategory.METADATA -> FuyaoFormSection {
-                val locationLabel=stringResource(R.string.resolve_location)
-                Row(Modifier.fillMaxWidth().heightIn(min=56.dp).toggleable(value=geocode,enabled=enabled,role=Role.Switch,
-                    onValueChange={ value -> if (canEdit()) onUpdate { it.copy(resolvePhotoLocation=value) } }),verticalAlignment=Alignment.CenterVertically) {
-                    Text(locationLabel,Modifier.weight(1f),style=MaterialTheme.typography.bodyLarge)
-                    Switch(geocode,onCheckedChange=null,enabled=enabled)
-                }
-                Text(stringResource(R.string.resolve_location_hint),style=MaterialTheme.typography.bodySmall,
-                    color=MaterialTheme.colorScheme.onSurfaceVariant)
+            SettingsCategory.METADATA -> FuyaoSettingsGroup("") {
+                FuyaoSwitchPreference(stringResource(R.string.resolve_location), geocode,
+                    { value -> if (canEdit()) onUpdate { it.copy(resolvePhotoLocation = value) } },
+                    summary = stringResource(R.string.resolve_location_hint), enabled = enabled)
             }
-            SettingsCategory.LENSES -> FuyaoFormSection {
-                TextButton(onClick={ if (canEdit()) onManageLenses() },enabled=enabled,contentPadding=PaddingValues(0.dp),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
-                    Text(stringResource(R.string.manage_lenses,settings.lenses.size),Modifier.weight(1f),
-                        style=MaterialTheme.typography.bodyLarge)
-                    Icon(painterResource(R.drawable.ic_chevron),null)
-                }
-                OutlinedTextField(mainFocal,{ value -> if(canEdit() && value.length<=12) {
+            SettingsCategory.LENSES -> FuyaoSettingsGroup("") {
+                val label = stringResource(R.string.manage_lenses, settings.lenses.size)
+                if (enabled) FuyaoNavigationPreference(label, { if (canEdit()) onManageLenses() },
+                    materialIcon = ImageVector.vectorResource(R.drawable.ic_photo_info))
+                else FuyaoPreference(label)
+                FuyaoFormField(mainFocal,{ value -> if(canEdit() && value.length<=12) {
                     mainFocal=value
                     if (settings.copy(fallbackMainFocal=value).validFocal) onUpdate { it.copy(fallbackMainFocal=value) }
-                } },Modifier.fillMaxWidth(), enabled=enabled,
-                    label={ Text(stringResource(R.string.main_focal)) },
-                    placeholder={ Text(stringResource(R.string.focal_example)) },singleLine=true,
+                } },Modifier.fillMaxWidth().padding(16.dp), enabled=enabled,
+                    label = stringResource(R.string.main_focal),
+                    placeholder = stringResource(R.string.focal_example),
                     keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),
                     isError=!validMainFocal,
-                    supportingText={ Text(stringResource(if(validMainFocal)R.string.main_focal_hint else R.string.main_focal_error)) })
+                    supportingText = stringResource(if(validMainFocal)R.string.main_focal_hint else R.string.main_focal_error))
             }
         }
     }
 
-    FuyaoScaffold("",showTopBar=false) { padding ->
-        FuyaoAdaptivePage(padding,contentUnderTopEdge=true,leadingPaneWidth=280.dp,
-            single = { modifier ->
-                SharedTransitionLayout(modifier) {
-                NavHost(categoryNavigation, startDestination = "overview", modifier = Modifier.fillMaxSize(),
-                    enterTransition = { navigationEnter(settings.workspace.predictiveBackStyle, motionEnabled) },
-                    exitTransition = { navigationExit(settings.workspace.predictiveBackStyle, motionEnabled) },
-                    popEnterTransition = { navigationEnter(settings.workspace.predictiveBackStyle, motionEnabled, pop = true) },
-                    popExitTransition = { navigationExit(settings.workspace.predictiveBackStyle, motionEnabled, pop = true) }) {
-                    composable("overview") { entry ->
-                        val visibility = this
-                        FuyaoPageColumn {
-                            overview()
-                            FuyaoFormSection(contentPadding = PaddingValues(4.dp), verticalSpacing = 0.dp) {
-                                SettingsCategory.entries.forEach { category ->
-                                    ListItem(
-                                        headlineContent = { Text(stringResource(category.label)) },
-                                        leadingContent = { Icon(painterResource(category.icon), null) },
-                                        trailingContent = { Icon(painterResource(R.drawable.ic_chevron), null) },
-                                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                        modifier = Modifier.fillMaxWidth().then(if (containerMotion) Modifier.sharedBounds(
-                                            rememberSharedContentState("settings-${category.name}"), visibility,
-                                            boundsTransform = { _, _ -> tween(PhotoMotionTokens.containerMillis, easing = FastOutSlowInEasing) },
-                                            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart),
-                                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
-                                        ) else Modifier).clickable {
-                                            if (entry.lifecycle.currentState == Lifecycle.State.RESUMED &&
-                                                categoryNavigation.currentBackStackEntry == entry) {
-                                                selectedCategory = category
-                                                categoryNavigation.navigate("category") { launchSingleTop = true }
-                                            }
-                                        },
-                                    )
-                                }
-                            }
-                            FuyaoFormSection(stringResource(R.string.about)) { AboutContent() }
-                        }
-                    }
-                    composable("category") { entry ->
-                        val container = if (containerMotion) Modifier.sharedBounds(
-                            rememberSharedContentState("settings-${selectedCategory.name}"), this,
-                            boundsTransform = { _, _ -> tween(PhotoMotionTokens.containerMillis, easing = FastOutSlowInEasing) },
-                            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart),
-                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
-                        ) else Modifier
-                        Box(container.fillMaxSize()) {
-                        FuyaoScaffold(stringResource(selectedCategory.label),
-                            additionalTopInset = LocalPaneTopInset.current,
-                            onBack = {
-                                if (entry.lifecycle.currentState == Lifecycle.State.RESUMED &&
-                                    categoryNavigation.currentBackStackEntry == entry) categoryNavigation.popBackStack()
-                            }) { categoryPadding ->
-                            FuyaoPageColumn(Modifier.fillMaxSize().consumeWindowInsets(categoryPadding),
-                                topInset = categoryPadding.calculateTopPadding()) {
-                                categoryContent(selectedCategory) {
-                                    enabled && entry.lifecycle.currentState == Lifecycle.State.RESUMED && categoryNavigation.currentBackStackEntry == entry
-                                }
-                            }
-                        }
-                        }
+    @Composable fun overview(modifier: Modifier, open: (SettingsCategory) -> Unit) {
+        Box(modifier) {
+            FuyaoSettingsPage(stringResource(R.string.settings)) {
+                FuyaoSettingsGroup(stringResource(R.string.app_name)) {
+                    SettingsCategory.entries.forEach { option ->
+                        FuyaoNavigationPreference(stringResource(option.label), { open(option) },
+                            materialIcon = ImageVector.vectorResource(option.icon))
                     }
                 }
-                }
-            },
-            leading = { modifier ->
-                FuyaoPageColumn(modifier) {
-                    overview()
-                    SettingsCategory.entries.forEach { category ->
-                        NavigationDrawerItem(
-                            label={ Text(stringResource(category.label)) },
-                            selected=selectedCategory==category,
-                            onClick={ selectedCategory=category },
-                            icon={ Icon(painterResource(category.icon),null) },
-                        )
-                    }
-                    FuyaoFormSection(stringResource(R.string.about)) { AboutContent() }
-                }
-            },
-            trailing = { modifier ->
-                key(selectedCategory) {
-                    FuyaoPageColumn(modifier) {
-                        categoryContent(selectedCategory)
-                    }
-                }
-            })
+                shared.Content()
+                Spacer(Modifier.height(16.dp))
+            }
+        }
     }
-    }
+    FuyaoAdaptivePage(PaddingValues(0.dp), leadingPaneWidth = 340.dp,
+        single = { modifier ->
+            if (category == null) overview(modifier, onOpen)
+            else Box(modifier) {
+                FuyaoSettingsPage(stringResource(category.label), onBack) { categoryContent(category) }
+            }
+        },
+        leading = { modifier ->
+            overview(modifier) {
+                if (category == null) selectedCategory = it else onOpen(it)
+            }
+        },
+        trailing = { modifier ->
+            val active = category ?: selectedCategory
+            Box(modifier) {
+                key(active) { FuyaoSettingsPage(stringResource(active.label)) { categoryContent(active) } }
+            }
+        })
 }

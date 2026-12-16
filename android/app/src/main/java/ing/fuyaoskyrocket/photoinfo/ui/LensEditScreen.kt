@@ -1,5 +1,7 @@
 package ing.fuyaoskyrocket.photoinfo.ui
 
+import ing.fuyaoskyrocket.ui.component.FuyaoFormField
+import ing.fuyaoskyrocket.ui.component.FuyaoTextButton
 import ing.fuyaoskyrocket.photoinfo.ui.components.rememberConfirmedBack
 import ing.fuyaoskyrocket.photoinfo.ui.components.isVisibleLensName
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -65,31 +67,31 @@ fun LensEditScreen(lens:LensProfile,onBack:()->Unit,onSave:(LensProfile)->Unit,c
     val identityContent: @Composable ColumnScope.() -> Unit = {
             Text(stringResource(R.string.apply_lens_hint), style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
             SectionHeading(stringResource(R.string.lens_identity),stringResource(R.string.profile_match_hint))
-            OutlinedTextField(device,{ if(it.length<=256)device=it },Modifier.fillMaxWidth(),enabled=!readingProduct,label={ Text(stringResource(R.string.profile_device)) },singleLine=true)
-            TextButton(enabled=!readingProduct,onClick={ scope.launch {
+            FuyaoFormField(device,{ if(it.length<=256)device=it },Modifier.fillMaxWidth(),enabled=!readingProduct,label = stringResource(R.string.profile_device))
+            FuyaoTextButton(stringResource(R.string.read_product_name), enabled=!readingProduct,onClick={ scope.launch {
                 readingProduct=true
                 try { device=ing.fuyaoskyrocket.photoinfo.data.camera.LocalCameraDevice.productName() }
                 finally { readingProduct=false }
-            } }) { Text(stringResource(R.string.read_product_name)) }
-            OutlinedTextField(exifModel,{ if(it.length<=256)exifModel=it },Modifier.fillMaxWidth(),label={ Text(stringResource(R.string.profile_exif_model)) },
-                supportingText={ Text(stringResource(R.string.profile_exif_hint)) },singleLine=true)
-            TextButton(onClick={ exifModel=currentExifModel },enabled=currentExifModel.isNotBlank()) { Text(stringResource(R.string.read_photo_model)) }
+            } })
+            FuyaoFormField(exifModel,{ if(it.length<=256)exifModel=it },Modifier.fillMaxWidth(),label = stringResource(R.string.profile_exif_model),
+                supportingText = stringResource(R.string.profile_exif_hint))
+            FuyaoTextButton(stringResource(R.string.read_photo_model), { exifModel=currentExifModel }, enabled=currentExifModel.isNotBlank())
             if(lens.cameraId.isNotBlank()) Text(stringResource(
                 if(lens.hardwareDevice == ing.fuyaoskyrocket.photoinfo.data.camera.LocalCameraDevice.hardwareKey) R.string.bound_camera_id else R.string.lens_hardware_id_hint,
                 lens.cameraId),style=MaterialTheme.typography.bodySmall)
             LensNameField(name, { if (it.length <= 256) name = it },
                 if (name == lens.name) nameTransition else Modifier)
             val megapixelsInvalid = originalMegapixels.isNotBlank() && originalMegapixels.toDoubleOrNull()?.let { it.isFinite() && it > 0 && it <= 1000 } != true
-            OutlinedTextField(originalMegapixels,{ if(it.length<=32)originalMegapixels=it },Modifier.fillMaxWidth(),
-                label={ Text(stringResource(R.string.lens_original_megapixels)) },singleLine=true,
-                suffix={ Text("MP") },isError=megapixelsInvalid,
+            FuyaoFormField(originalMegapixels,{ if(it.length<=32)originalMegapixels=it },Modifier.fillMaxWidth(),
+                label = stringResource(R.string.lens_original_megapixels),
+                suffix = "MP",isError=megapixelsInvalid,
                 keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),
-                supportingText={ Text(stringResource(if(megapixelsInvalid) R.string.lens_original_megapixels_invalid else R.string.lens_original_megapixels_hint)) })
+                supportingText = stringResource(if(megapixelsInvalid) R.string.lens_original_megapixels_invalid else R.string.lens_original_megapixels_hint))
             val prefixInvalid = stylePrefix.length > 64 || stylePrefix.any(Char::isISOControl)
-            OutlinedTextField(stylePrefix,{ if(it.length<=64)stylePrefix=it },Modifier.fillMaxWidth(),
-                label={ Text(stringResource(R.string.lens_style_prefix)) },singleLine=true,
+            FuyaoFormField(stylePrefix,{ if(it.length<=64)stylePrefix=it },Modifier.fillMaxWidth(),
+                label = stringResource(R.string.lens_style_prefix),
                 isError=prefixInvalid,
-                supportingText={ Text(stringResource(if(prefixInvalid) R.string.lens_style_prefix_invalid else R.string.lens_style_prefix_hint)) })
+                supportingText = stringResource(if(prefixInvalid) R.string.lens_style_prefix_invalid else R.string.lens_style_prefix_hint))
     }
     val rangeContent: @Composable ColumnScope.() -> Unit = {
             SectionHeading(stringResource(R.string.equivalent_range),stringResource(R.string.fixed_range_hint))
@@ -100,9 +102,9 @@ fun LensEditScreen(lens:LensProfile,onBack:()->Unit,onSave:(LensProfile)->Unit,c
                 Text(stringResource(R.string.fixed_zoom_error),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)
             SectionHeading(stringResource(R.string.digital_range),stringResource(R.string.digital_range_hint))
             val digitalInvalid=digitalMax.isNotBlank()&&(digitalMax.toDoubleOrNull()?.let { it.isFinite()&&it>0&&it<=200&&draft.zoomMax!=null&&it>=draft.zoomMax } != true)
-            OutlinedTextField(digitalMax,{ if(it.length<=32)digitalMax=it },Modifier.fillMaxWidth(),
-                label={ Text(stringResource(R.string.digital_zoom_max)) },singleLine=true,isError=digitalInvalid,
-                supportingText=if(digitalInvalid) { { Text(stringResource(R.string.digital_zoom_error)) } } else null,
+            FuyaoFormField(digitalMax,{ if(it.length<=32)digitalMax=it },Modifier.fillMaxWidth(),
+                label = stringResource(R.string.digital_zoom_max),isError=digitalInvalid,
+                supportingText = if (digitalInvalid) stringResource(R.string.digital_zoom_error) else null,
                 keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
             SectionHeading(stringResource(R.string.physical_range),stringResource(R.string.physical_range_hint))
             RangeFields(physicalMin,physicalMax,R.string.physical_min,R.string.physical_max,{ physicalMin=it },{ physicalMax=it },1000.0,last=true)
@@ -110,7 +112,7 @@ fun LensEditScreen(lens:LensProfile,onBack:()->Unit,onSave:(LensProfile)->Unit,c
     }
     val requestBack = rememberConfirmedBack(onBack, hasChanges = changed)
     FuyaoScaffold(stringResource(R.string.configure_lens),onBack=requestBack,actions={
-        TextButton(onClick={ onSave(draft) },enabled=valid&&!readingProduct) { Text(stringResource(R.string.apply_lens)) }
+        FuyaoTextButton(stringResource(R.string.apply_lens), { onSave(draft) }, enabled=valid&&!readingProduct)
     }) { padding ->
         FuyaoAdaptivePage(padding,contentUnderTopEdge=true,
             single = { modifier ->
@@ -186,10 +188,10 @@ private fun RangeFields(min:String,max:String,minLabel:Int,maxLabel:Int,onMin:(S
     @Composable fun field(value:String,label:Int,onChange:(String)->Unit,modifier:Modifier,done:Boolean=false) {
         val parsed=value.toDoubleOrNull()
         val invalid=value.isNotBlank()&&(parsed==null||!parsed.isFinite()||parsed<=0||parsed>limit)||inverted
-        OutlinedTextField(value,{ if(it.length<=32)onChange(it) },modifier,label={ Text(stringResource(label)) },singleLine=true,
+        FuyaoFormField(value,{ if(it.length<=32)onChange(it) },modifier,label = stringResource(label),
             keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal,imeAction=if(done)ImeAction.Done else ImeAction.Next),
             keyboardActions=KeyboardActions(onNext={ focus.moveFocus(FocusDirection.Next) },onDone={ focus.clearFocus();keyboard?.hide() }),
-            isError=invalid,supportingText=if(invalid) { { Text(stringResource(if(inverted)R.string.range_order_error else R.string.range_number_error,limit.toInt())) } } else null)
+            isError=invalid,supportingText = if (invalid) stringResource(if(inverted)R.string.range_order_error else R.string.range_number_error, limit.toInt()) else null)
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if(maxWidth>=360.dp&&LocalDensity.current.fontScale<=1.3f)Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {

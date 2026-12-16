@@ -5,7 +5,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -28,11 +27,11 @@ fun PhotoMetadataScreen(photo: OriginalPhoto?, photos: List<PhotoPageItem>, phot
     var editing by rememberSaveable { mutableStateOf(false) }
     var showOpen by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    FuyaoScaffold("", showTopBar = false) { padding ->
+    FuyaoScaffold(stringResource(R.string.photo_metadata_title), showTopBar = photo == null) { padding ->
         if (photo == null) {
             FuyaoFormPage(padding) {
                 PhotoReassemblyTarget("metadata-photo", ready = !busy) {
-                PhotoImportCard(stringResource(R.string.photo_metadata_title),
+                PhotoImportCard(
                     stringResource(if (sharesCards) R.string.metadata_shared_description else R.string.photo_metadata_description),
                     R.drawable.ic_info,busy,onGallery,onFiles)
                 }

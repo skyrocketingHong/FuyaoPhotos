@@ -1,5 +1,9 @@
 package ing.fuyaoskyrocket.photoinfo.features.colors.ui.components
 
+import ing.fuyaoskyrocket.ui.component.FuyaoValueTable
+import ing.fuyaoskyrocket.ui.component.ValueItem
+import ing.fuyaoskyrocket.ui.AppUiTheme
+import ing.fuyaoskyrocket.ui.component.FuyaoText
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -76,15 +80,15 @@ private fun ColorChoiceMenu(values: List<String>, references: List<String>, grou
     val labels = if (group == 0) values else references
     Box {
         OutlinedButton({ expanded = true }, Modifier.fillMaxWidth()) {
-            Text(labels[selected], style = MaterialTheme.typography.labelMedium)
+            FuyaoText(labels[selected], style = AppUiTheme.textStyles.label)
         }
         DropdownMenu(expanded, { expanded = false }) {
             listOf(values, references).forEachIndexed { nextGroup, items ->
                 if (nextGroup > 0) HorizontalDivider()
-                Text(stringResource(if (nextGroup == 0) R.string.colors_values else R.string.colors_references),
-                    Modifier.padding(FuyaoSpacing.compact), style = MaterialTheme.typography.labelLarge)
+                FuyaoText(stringResource(if (nextGroup == 0) R.string.colors_values else R.string.colors_references),
+                    Modifier.padding(FuyaoSpacing.compact), style = AppUiTheme.textStyles.itemTitle)
                 items.forEachIndexed { index, label ->
-                    DropdownMenuItem(text = { Text(label) }, onClick = { expanded = false; onSelect(nextGroup, index) })
+                    DropdownMenuItem(text = { FuyaoText(label) }, onClick = { expanded = false; onSelect(nextGroup, index) })
                 }
             }
         }
@@ -96,17 +100,17 @@ private fun SampleSummary(sample: SampledColor?, info: PhotoColorInfo?) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FuyaoSpacing.small)) {
         val items = buildList {
             if (info != null) {
-                add(ColorValueItem(stringResource(R.string.cp_sample_relative_position_label), sample?.let {
+                add(ValueItem(stringResource(R.string.cp_sample_relative_position_label), sample?.let {
                     val x = if (info.width > 1) it.sourceX * 100.0 / (info.width - 1) else 0.0
                     val y = if (info.height > 1) it.sourceY * 100.0 / (info.height - 1) else 0.0
                     stringResource(R.string.cp_sample_relative_position, x, y)
                 }))
-                add(ColorValueItem(stringResource(R.string.cp_sample_image_summary_label),
+                add(ValueItem(stringResource(R.string.cp_sample_image_summary_label),
                     stringResource(R.string.cp_sample_image_summary, info.width, info.height,
                         sample?.sourceColorSpaceName ?: info.colorSpaceName), fullWidth = true))
             }
         }
-        ColorValuePanel(items)
+        FuyaoValueTable(items)
     }
 }
 
@@ -117,9 +121,9 @@ private fun CurrentPixelSummary(bitmap: Bitmap?, sample: SampledColor?, compact:
         SamplingMagnifier(bitmap, sample, stringResource(R.string.cp_sampling_magnifier_description),
             Modifier.size(if (compact) 40.dp else 56.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FuyaoSpacing.xs)) {
-            Text(stringResource(R.string.colors_current_pixel), style = MaterialTheme.typography.labelLarge)
-            Text(sample?.let { stringResource(R.string.cp_sample_coordinates, it.sourceX, it.sourceY) }
-                ?: stringResource(R.string.colors_value_unavailable), style = MaterialTheme.typography.bodyMedium)
+            FuyaoText(stringResource(R.string.colors_current_pixel), style = AppUiTheme.textStyles.itemTitle)
+            FuyaoText(sample?.let { stringResource(R.string.cp_sample_coordinates, it.sourceX, it.sourceY) }
+                ?: stringResource(R.string.colors_value_unavailable), style = AppUiTheme.textStyles.body)
         }
     }
 }

@@ -1,5 +1,6 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
+import ing.fuyaoskyrocket.ui.component.FuyaoFormField
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
@@ -323,12 +324,12 @@ private fun FieldControl(state: EditorState, field: FieldId, onField: (FieldId, 
     val retryLabel = stringResource(R.string.location_retry)
     var pixelsMenu by remember(state.photos.getOrNull(state.photoIndex)?.id, field) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(value = state.info[field], onValueChange = { onFieldEdited(); onField(field, it) },
+        FuyaoFormField(value = state.info[field], onValueChange = { onFieldEdited(); onField(field, it) },
             modifier = Modifier.fillMaxWidth().weight(1f)
                 .onFocusChanged { onFieldFocus(it.isFocused) }
                 .semantics { contentDescription = label },
-            enabled = !state.busy, minLines = 1, maxLines = 3,
-            placeholder = { Text(stringResource(R.string.field_value_placeholder)) },
+            enabled = !state.busy, maxLines = 3,
+            placeholder = stringResource(R.string.field_value_placeholder),
             trailingIcon = if (canResolve) { {
                 if (state.locationStatus == LocationStatus.RESOLVING) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 else TextButton(onClick = onResolveLocation, enabled = !state.busy,

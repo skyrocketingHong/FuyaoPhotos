@@ -12,11 +12,12 @@
     android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
     android:supportsRtl="true" android:enableOnBackInvokedCallback="true"
     android:localeConfig="@xml/locales_config" android:theme="@style/Theme.FuyaoPhotoInfo">
+    <meta-data android:name="ing.fuyaoskyrocket.ui.LOCALES" android:resource="@xml/locales_config" />
     <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider"
       android:exported="false" android:grantUriPermissions="true">
       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/camera_paths" />
     </provider>
-    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true"
+    <activity android:name=".MainActivity" android:theme="@style/Theme.Fuyao.Starting" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true"
       android:windowSoftInputMode="adjustResize">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />

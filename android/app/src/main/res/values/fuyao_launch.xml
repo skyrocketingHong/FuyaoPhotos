@@ -1,0 +1,8 @@
+<resources>
+    <color name="fuyao_launch">#F8FAF8</color>
+    <style name="Theme.Fuyao.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/fuyao_launch</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.FuyaoPhotoInfo</item>
+    </style>
+</resources>

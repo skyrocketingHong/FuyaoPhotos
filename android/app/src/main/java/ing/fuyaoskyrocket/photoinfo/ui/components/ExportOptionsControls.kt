@@ -1,22 +1,22 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
 import androidx.compose.foundation.layout.*
+import ing.fuyaoskyrocket.ui.component.FuyaoSliderPreference
+import ing.fuyaoskyrocket.ui.component.FuyaoSwitchPreference
+import ing.fuyaoskyrocket.ui.component.FuyaoText
+import ing.fuyaoskyrocket.ui.AppUiTheme
+import ing.fuyaoskyrocket.photoinfo.ui.designsystem.SettingsChoiceRow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.ui.Alignment
 import android.os.Build
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.photoinfo.R
 import ing.fuyaoskyrocket.photoinfo.domain.model.ExportFormat
@@ -42,38 +42,31 @@ internal fun Modifier.animateExportRow(structure: ExportRowStructure) = animateR
 fun ExportOptionsControls(options: ExportOptions, onChange: (ExportOptions) -> Unit, jpegRequired: Boolean = false,
     hasMotion: Boolean = false, hasPortrait: Boolean = false, showLiveOption: Boolean = true, showPortraitOption: Boolean = true,
     avifRequired: Boolean = false, editMetadata: Boolean = false, enabled: Boolean = true) {
-    var expanded by remember { mutableStateOf(false) }
     val supportedFormats=remember { ExportFormat.entries.filter(ImageEncoderSupport::supports) }
     val motionEnabled = LocalPhotoMotionEnabled.current
     val layout = ExportRowStructure(options)
     val row = Modifier.animateExportRow(layout)
-    LaunchedEffect(enabled) { if (!enabled) expanded = false }
-    ExposedDropdownMenuBox(expanded, { expanded = enabled && it }) {
-        OutlinedTextField(options.format.name, {}, readOnly = true, enabled = enabled, label = { Text(stringResource(R.string.export_format)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = enabled))
-        ExposedDropdownMenu(expanded, { expanded = false }) {
-            ExportFormat.entries.forEach { format ->
-                DropdownMenuItem(text = { Text(format.name) },
-                    enabled = enabled && (!jpegRequired || format != ExportFormat.PNG) &&
-                        format in supportedFormats &&
-                        (!avifRequired || format in setOf(ExportFormat.AVIF, ExportFormat.HEIC)) &&
-                        (!hasPortrait || format==(if(options.applePortrait)ExportFormat.HEIC else ExportFormat.JPEG)) &&
-                        (!options.appleStyle || format==ExportFormat.HEIC) &&
-                        (!hasMotion || format==ExportFormat.JPEG || format==ExportFormat.HEIC) &&
-                        (format != ExportFormat.HEIC || Build.VERSION.SDK_INT >= 28) &&
-                        (format != ExportFormat.AVIF || Build.VERSION.SDK_INT >= 34) &&
-                        (!avifRequired || format==ExportFormat.AVIF || format==ExportFormat.HEIC),
-                    onClick = { onChange(options.copy(format = format)); expanded = false })
-            }
-        }
+    val available = ExportFormat.entries.filter { format ->
+        enabled && (!jpegRequired || format != ExportFormat.PNG) &&
+            format in supportedFormats &&
+            (!avifRequired || format in setOf(ExportFormat.AVIF, ExportFormat.HEIC)) &&
+            (!hasPortrait || format==(if(options.applePortrait)ExportFormat.HEIC else ExportFormat.JPEG)) &&
+            (!options.appleStyle || format==ExportFormat.HEIC) &&
+            (!hasMotion || format==ExportFormat.JPEG || format==ExportFormat.HEIC) &&
+            (format != ExportFormat.HEIC || Build.VERSION.SDK_INT >= 28) &&
+            (format != ExportFormat.AVIF || Build.VERSION.SDK_INT >= 34)
     }
-    ExportOptionHint(options.format !in supportedFormats, R.string.image_encoder_unavailable, row, MaterialTheme.colorScheme.error)
+    val formats = (available + options.format).distinct().associateWith { it.name }
+    SettingsChoiceRow(stringResource(R.string.export_format), options.format, formats,
+        enabled = enabled && available.isNotEmpty()) { format ->
+        if (enabled && format in available) onChange(options.copy(format = format))
+    }
+    ExportOptionHint(options.format !in supportedFormats, R.string.image_encoder_unavailable, row, AppUiTheme.palette.error)
     if(showLiveOption) MetadataSwitch(R.string.live_pair,R.string.live_pair_hint,options.separateLivePhoto, enabled, row) {
         onChange(options.copy(separateLivePhoto=it))
     }
     ExportOptionHint(hasMotion && !options.separateLivePhoto, R.string.motion_gallery_hint, row)
-    ExportOptionHint(hasMotion && options.separateLivePhoto && options.appleStyle, R.string.package_style_unsupported, row, MaterialTheme.colorScheme.error)
+    ExportOptionHint(hasMotion && options.separateLivePhoto && options.appleStyle, R.string.package_style_unsupported, row, AppUiTheme.palette.error)
     if(editMetadata && showPortraitOption && Build.VERSION.SDK_INT>=34 && ExportFormat.HEIC in supportedFormats) MetadataSwitch(R.string.apple_portrait,R.string.apple_portrait_hint,options.applePortrait, enabled, row) {
         onChange(options.copy(applePortrait=it,
             format=if(it)ExportFormat.HEIC else if(hasPortrait)ExportFormat.JPEG else options.format))
@@ -100,16 +93,13 @@ fun ExportOptionsControls(options: ExportOptions, onChange: (ExportOptions) -> U
         modifier = row,
         enter = fadeIn(tween(PhotoMotionTokens.reducedFadeMillis)),
         exit = fadeOut(tween(if (motionEnabled) 72 else PhotoMotionTokens.reducedFadeMillis))) {
-        Column(Modifier.fillMaxWidth()) {
-        val label=stringResource(R.string.encoding_quality)
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text(label,Modifier.weight(1f),style=MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.value_percent,options.jpegQuality),style=MaterialTheme.typography.labelLarge)
-        }
-        Slider(options.jpegQuality.toFloat(),{ if (options.format != ExportFormat.PNG) onChange(options.copy(jpegQuality=it.roundToInt())) },
-            enabled = enabled && options.format != ExportFormat.PNG,
-            valueRange=0f..100f,steps=99,modifier=Modifier.fillMaxWidth().semantics { contentDescription=label })
-        }
+        FuyaoSliderPreference(
+            title = stringResource(R.string.encoding_quality),
+            value = options.jpegQuality.toFloat(),
+            display = stringResource(R.string.value_percent, options.jpegQuality),
+            onChange = { if (options.format != ExportFormat.PNG) onChange(options.copy(jpegQuality = it.roundToInt())) },
+            enabled = enabled && options.format != ExportFormat.PNG, valueRange = 0f..100f, steps = 99,
+        )
     }
     if (editMetadata) {
         MetadataSwitch(R.string.keep_metadata,R.string.keep_metadata_hint,options.keepExif, enabled, row) { onChange(options.copy(keepExif=it)) }
@@ -120,24 +110,17 @@ fun ExportOptionsControls(options: ExportOptions, onChange: (ExportOptions) -> U
 
 @Composable
 private fun ExportOptionHint(visible: Boolean, resource: Int, modifier: Modifier,
-    color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    color: Color = AppUiTheme.palette.muted) {
     val motion = LocalPhotoMotionEnabled.current
     AnimatedVisibility(visible, modifier,
         enter = fadeIn(tween(PhotoMotionTokens.reducedFadeMillis)),
         exit = fadeOut(tween(if (motion) 72 else PhotoMotionTokens.reducedFadeMillis))) {
-        Text(stringResource(resource), style = MaterialTheme.typography.bodySmall, color = color)
+        FuyaoText(stringResource(resource), Modifier.padding(horizontal = 16.dp), style = AppUiTheme.textStyles.metadata, color = color)
     }
 }
 
 @Composable
 private fun MetadataSwitch(label: Int, hint: Int, checked: Boolean, enabled: Boolean, modifier: Modifier,
     onChange: (Boolean) -> Unit) {
-    Row(modifier.fillMaxWidth().heightIn(min=64.dp).toggleable(checked,enabled=enabled,role=Role.Switch,onValueChange=onChange),
-        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(label),style=MaterialTheme.typography.bodyLarge)
-            Text(stringResource(hint),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(checked,onCheckedChange=null,enabled=enabled)
-    }
+    FuyaoSwitchPreference(stringResource(label), checked, onChange, modifier, stringResource(hint), enabled)
 }

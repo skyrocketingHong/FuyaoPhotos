@@ -66,12 +66,12 @@ fun FuyaoAdaptivePage(
     val direction = LocalLayoutDirection.current
     var bounds by remember { mutableStateOf(Rect.Zero) }
     val outerPadding = if (contentUnderTopEdge) PaddingValues(
-        start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction),
-        bottom = padding.calculateBottomPadding()) else padding
-    val navigationInset = if (outerPadding.calculateBottomPadding() > 0.dp) 0.dp else LocalBottomNavigationInset.current
+        start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction)) else padding
+    val navigationInset = if (contentUnderTopEdge) maxOf(padding.calculateBottomPadding(), LocalBottomNavigationInset.current)
+        else LocalBottomNavigationInset.current
     CompositionLocalProvider(LocalPaneTopInset provides if (contentUnderTopEdge) padding.calculateTopPadding() else 0.dp,
         LocalBottomNavigationInset provides navigationInset) {
-    Box(Modifier.fillMaxSize().padding(outerPadding).consumeWindowInsets(padding).imePadding()) {
+    Box(Modifier.fillMaxSize().padding(outerPadding).consumeWindowInsets(padding)) {
         BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { bounds = it.boundsInWindow() }) {
             val hinge = fold?.bounds
             val vertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL && hinge != null &&

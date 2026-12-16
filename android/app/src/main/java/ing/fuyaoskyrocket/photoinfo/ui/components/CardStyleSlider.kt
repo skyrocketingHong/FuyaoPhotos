@@ -1,5 +1,6 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.*
@@ -58,15 +59,16 @@ internal fun CardStyleSlider(
             tint = if (atMinimum) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(4.dp))
+        val slider = rememberSliderState(value, 0, valueRange)
+        slider.value = value
         Slider(
-            value = value,
+            state = slider,
             onValueChange = onValueChange,
             modifier = Modifier.weight(1f).semantics {
                 contentDescription = label
                 stateDescription = valueText
             },
             enabled = enabled,
-            valueRange = valueRange,
             track = { sliderState ->
                 SliderDefaults.Track(
                     sliderState = sliderState,

@@ -15,8 +15,8 @@ fi
 if [[ -z "$SDK" ]]; then
     if [[ "$(uname -s)" == Darwin ]]; then SDK="$HOME/Library/Android/sdk"; else SDK="$HOME/Android/Sdk"; fi
 fi
-if [[ ! -f "$SDK/platforms/android-37/android.jar" && ! -f "$SDK/platforms/android-37.0/android.jar" ]]; then
-    printf 'Android SDK Platform 37 was not found at: %s\nInstall it with Android Studio SDK Manager, or set ANDROID_HOME to your existing SDK.\nNo APK was built.\n' "$SDK" >&2
+if [[ ! -f "$SDK/platforms/android-37.2/android.jar" ]]; then
+    printf 'Android SDK Platform 37.2 was not found at: %s\nInstall it with Android Studio SDK Manager, or set ANDROID_HOME to your existing SDK.\nNo APK was built.\n' "$SDK" >&2
     exit 2
 fi
 export ANDROID_HOME="$SDK"
