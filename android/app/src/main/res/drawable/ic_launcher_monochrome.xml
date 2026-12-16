@@ -6,17 +6,17 @@
     android:viewportHeight="108">
     <!-- 外镜头环 -->
     <path
-        android:pathData="M54,30 A20,20 0 1,0 54,70 A20,20 0 1,0 54,30 Z"
+        android:pathData="M54,29 A22,22 0 1,0 54,73 A22,22 0 1,0 54,29 Z"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="3.2" />
+        android:strokeWidth="3.4" />
     <!-- 六叶光圈线 -->
     <path
-        android:pathData="M54,30 L61,44 M71.3,40 L57.5,47 M71.3,60 L57.5,53 M54,70 L47,56 M36.7,60 L50.5,53 M36.7,40 L50.5,47"
+        android:pathData="M54,29 L61.7,44.4 M73.05,40 L57.85,47.7 M73.05,62 L57.85,54.3 M54,73 L46.3,57.6 M34.95,62 L50.15,54.3 M34.95,40 L50.15,47.7"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.8"
+        android:strokeWidth="2.9"
         android:strokeLineCap="round" />
     <!-- 底部 EXIF 定位胶囊条 -->
     <path
-        android:pathData="M 37.50,68.00 L 70.50,68.00 A 5.50,5.50 0 0 1 76.00,73.50 L 76.00,73.50 A 5.50,5.50 0 0 1 70.50,79.00 L 37.50,79.00 A 5.50,5.50 0 0 1 32.00,73.50 L 32.00,73.50 A 5.50,5.50 0 0 1 37.50,68.00 Z"
+        android:pathData="M 36.50,68.50 L 71.50,68.50 A 5.50,5.50 0 0 1 77.00,74.00 L 77.00,74.00 A 5.50,5.50 0 0 1 71.50,79.50 L 36.50,79.50 A 5.50,5.50 0 0 1 31.00,74.00 L 31.00,74.00 A 5.50,5.50 0 0 1 36.50,68.50 Z"
         android:fillColor="#FFFFFFFF" />
 </vector>
