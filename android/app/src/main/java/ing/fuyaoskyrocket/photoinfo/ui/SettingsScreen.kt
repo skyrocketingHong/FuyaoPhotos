@@ -47,8 +47,7 @@ internal fun photoAbout(): About {
     return About(
         description = stringResource(R.string.about_summary),
         author = "扶摇skyrocketing",
-        version = stringResource(R.string.about_version, BuildConfig.MARKETING_VERSION,
-            BuildConfig.BUILD_NUMBER, BuildConfig.BUILD_TYPE),
+        version = BuildConfig.MARKETING_VERSION,
         projectUrl = project,
         features = listOf(
             AppRow.Info("metadata", stringResource(R.string.photo_metadata_title), stringResource(R.string.photo_metadata_description)),
