@@ -12,7 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.photoinfo.R
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import ing.fuyaoskyrocket.photoinfo.domain.motion.ParticleMotion
 import ing.fuyaoskyrocket.photoinfo.domain.motion.PhotoMotionTokens
 import androidx.lifecycle.Lifecycle
@@ -21,7 +21,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 @Composable
 fun SavingSymbol(active: Boolean, modifier: Modifier = Modifier, completed: Int? = null, total: Int = 0,
     showsIcon: Boolean = true) {
-    val motion = LocalPhotoMotionEnabled.current
+    val motion = LocalAppMotionEnabled.current
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val running = active && motion && lifecycle.isAtLeast(Lifecycle.State.STARTED)
     val fraction = remember { Animatable(0f) }
@@ -53,7 +53,7 @@ fun SavingSymbol(active: Boolean, modifier: Modifier = Modifier, completed: Int?
 fun SaveProgressAction(label: String, saving: Boolean, completed: Int, total: Int,
     enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val count = completed.coerceIn(0, maxOf(1, total))
-    val showsCount = saving && (total > 1 || !LocalPhotoMotionEnabled.current)
+    val showsCount = saving && (total > 1 || !LocalAppMotionEnabled.current)
     val progress = stringResource(R.string.save_progress, count, maxOf(1, total))
     IconButton(onClick, enabled = enabled && !saving, modifier = modifier.size(56.dp).semantics {
         contentDescription = label

@@ -29,7 +29,7 @@ import ing.fuyaoskyrocket.photoinfo.platform.graphics.TelegramDustView
 import ing.fuyaoskyrocket.photoinfo.platform.graphics.PhotoReassemblyView
 import ing.fuyaoskyrocket.photoinfo.domain.motion.PhotoReassemblyLifecycle
 import ing.fuyaoskyrocket.photoinfo.domain.motion.PhotoMotionTokens
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -312,7 +312,7 @@ fun rememberPhotoDissolveController(): PhotoDissolveController = remember { Phot
 
 @Composable
 fun PhotoDissolveHost(controller: PhotoDissolveController, content: @Composable () -> Unit) {
-    val motion = LocalPhotoMotionEnabled.current
+    val motion = LocalAppMotionEnabled.current
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val enabled = motion && lifecycle.isAtLeast(Lifecycle.State.STARTED)
     SideEffect { controller.enabled = enabled }

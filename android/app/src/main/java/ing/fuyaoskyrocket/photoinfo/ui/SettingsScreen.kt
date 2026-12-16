@@ -29,7 +29,7 @@ import ing.fuyaoskyrocket.photoinfo.domain.model.PhotoFeature
 import ing.fuyaoskyrocket.photoinfo.domain.model.StartPage
 import ing.fuyaoskyrocket.photoinfo.ui.components.ExportOptionsControls
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.*
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import androidx.compose.ui.graphics.vector.ImageVector
 import ing.fuyaoskyrocket.photoinfo.BuildConfig
 import ing.fuyaoskyrocket.ui.R as UiR
@@ -45,15 +45,23 @@ internal fun photoAbout(): About {
     val project = "https://github.com/skyrocketingHong/FuyaoPhotos"
     val license = stringResource(UiR.string.fuyao_project_license)
     return About(
-        description = stringResource(R.string.about_features),
+        description = stringResource(R.string.about_summary),
         author = "扶摇skyrocketing",
         version = stringResource(R.string.about_version, BuildConfig.MARKETING_VERSION,
             BuildConfig.BUILD_NUMBER, BuildConfig.BUILD_TYPE),
         projectUrl = project,
-        sections = listOf(AppSection(stringResource(UiR.string.fuyao_credits), listOf(
-            AppRow.Link("color", "Fuyao Color", "https://github.com/skyrocketingHong/FuyaoColorPicker",
-                stringResource(R.string.about_colors_credit)),
-        ))),
+        features = listOf(
+            AppRow.Info("metadata", stringResource(R.string.photo_metadata_title), stringResource(R.string.photo_metadata_description)),
+            AppRow.Info("colors", stringResource(R.string.colors_title), stringResource(R.string.colors_description)),
+        ),
+        usage = listOf(
+            AppRow.Info("cards", stringResource(R.string.photo_cards_title),
+                stringResource(R.string.empty_hint, ing.fuyaoskyrocket.photoinfo.domain.session.PhotoEditSnapshot.MAX_PHOTOS)),
+        ),
+        credits = listOf(
+            Credit("Fuyao Color", stringResource(R.string.about_colors_credit),
+                "https://github.com/skyrocketingHong/FuyaoColorPicker"),
+        ),
         loadLibraries = { listOf(
             LibraryNotice("Fuyao Photos", license, licenses = mapOf("AGPL-3.0-only" to "$project/blob/main/LICENSE")),
         ) },
@@ -84,7 +92,7 @@ internal fun SettingsScreen(settings: EditorSettings, hasPhoto: Boolean, shared:
     val sharing = workspace.sharing
     val validMainFocal = settings.copy(fallbackMainFocal = mainFocal).validFocal
     var selectedCategory by rememberSaveable { mutableStateOf(SettingsCategory.CARDS) }
-    val motionEnabled = LocalPhotoMotionEnabled.current
+    val motionEnabled = LocalAppMotionEnabled.current
 
     @Composable fun categoryContent(category: SettingsCategory, canEdit: () -> Boolean = { enabled }) {
         val pad = Modifier.fillMaxWidth().padding(horizontal = AppUiTheme.spacing.paneOuterInset + 16.dp, vertical = 12.dp)

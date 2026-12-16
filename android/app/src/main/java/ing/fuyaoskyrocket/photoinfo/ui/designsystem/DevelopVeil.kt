@@ -14,7 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 
 /**
  * The develop settle: a brief exposure flash fades out over the photo when its workspace
@@ -29,7 +29,7 @@ fun DevelopVeil(
     content: @Composable BoxScope.() -> Unit,
 ) {
     var arrived by rememberSaveable { mutableStateOf(false) }
-    val animationsAllowed = LocalPhotoMotionEnabled.current
+    val animationsAllowed = LocalAppMotionEnabled.current
     val flash by animateFloatAsState(
         targetValue = if (arrived || !animationsAllowed) 0f else 0.16f,
         animationSpec = tween(durationMillis = 320),

@@ -10,7 +10,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -24,7 +24,7 @@ private class RowPlacement {
 }
 
 internal fun Modifier.animateRowPosition(structure: Any, durationMillis: Int): Modifier = composed {
-    val motion = LocalPhotoMotionEnabled.current
+    val motion = LocalAppMotionEnabled.current
     val scope = rememberCoroutineScope()
     val placement = remember { RowPlacement() }
     val shift = remember { Animatable(0f) }

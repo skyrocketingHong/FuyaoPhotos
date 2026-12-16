@@ -3,7 +3,6 @@ package ing.fuyaoskyrocket.photoinfo
 import ing.fuyaoskyrocket.ui.*
 import ing.fuyaoskyrocket.ui.glass.FuyaoGlassNavigation
 import ing.fuyaoskyrocket.photoinfo.ui.theme.*
-import androidx.compose.runtime.CompositionLocalProvider
 import android.os.Bundle
 import android.content.Context
 import ing.fuyaoskyrocket.ui.component.fuyaoLanguageContext
@@ -30,10 +29,8 @@ class MainActivity : ComponentActivity() {
             val defaults = editor.state.settings.workspace.appearanceDefaults()
             FuyaoAppearanceHost(store, photoThemes, defaults) { _, change ->
                 FuyaoSystemBars(window)
-                CompositionLocalProvider(LocalPhotoMotionEnabled provides LocalAppMotionEnabled.current) {
-                    FuyaoGlassNavigation { bar ->
-                        EditorScreen(vm = editor, glassBar = bar, onAppearance = change, onExit = ::finishAndRemoveTask)
-                    }
+                FuyaoGlassNavigation { bar ->
+                    EditorScreen(vm = editor, glassBar = bar, onAppearance = change, onExit = ::finishAndRemoveTask)
                 }
             }
         }

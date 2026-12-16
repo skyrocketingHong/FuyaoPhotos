@@ -25,7 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.photoinfo.domain.motion.PhotoMotionTokens
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 
 internal val TabTravelEasing = CubicBezierEasing(.42f, 0f, .58f, 1f)
 
@@ -37,7 +37,7 @@ fun FuyaoPrimaryTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Uni
 
 @Composable
 internal fun FuyaoTabPanel(selected: Int, modifier: Modifier = Modifier, content: @Composable (Int, Boolean) -> Unit) {
-    val motion = LocalPhotoMotionEnabled.current
+    val motion = LocalAppMotionEnabled.current
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
     val maxOffset = with(LocalDensity.current) { 56.dp.roundToPx() }
     AnimatedContent(selected, modifier.clipToBounds(), transitionSpec = {

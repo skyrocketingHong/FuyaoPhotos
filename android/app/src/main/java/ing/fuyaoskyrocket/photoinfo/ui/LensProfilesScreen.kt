@@ -45,7 +45,7 @@ import ing.fuyaoskyrocket.photoinfo.domain.lens.LensProfileFields
 import ing.fuyaoskyrocket.photoinfo.domain.lens.LensBindings
 import ing.fuyaoskyrocket.photoinfo.domain.metadata.MetadataFormatting
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.*
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -73,7 +73,7 @@ internal val ProfilesSaver = Saver<List<LensProfile>, ArrayList<String>>(
 fun LensProfilesScreen(initial:List<LensProfile>,exifModelHint:String="",editedFields:List<String>?,onEditConsumed:()->Unit,
     onEdit:(LensProfile, Boolean)->Unit,onBack:()->Unit,onSave:(List<LensProfile>)->Unit,
     nameTransition: @Composable (String) -> Modifier) {
-    val motionEnabled = LocalPhotoMotionEnabled.current
+    val motionEnabled = LocalAppMotionEnabled.current
     var profiles by rememberSaveable(stateSaver=ProfilesSaver) { mutableStateOf(initial) }
     var departing by remember { mutableStateOf(emptyList<DepartingLens>()) }
     val deletionTokens = remember { mutableMapOf<String, String>() }

@@ -19,7 +19,7 @@ import ing.fuyaoskyrocket.photoinfo.R
 import ing.fuyaoskyrocket.photoinfo.presentation.EditorState
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.DevelopVeil
 import ing.fuyaoskyrocket.photoinfo.platform.MotionClipSource
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import kotlinx.coroutines.launch
 
 @Composable
@@ -38,7 +38,7 @@ fun EditorPreviewPane(state:EditorState,onSelectPhoto:(Int)->Unit,original:Boole
     val keyboard=LocalSoftwareKeyboardController.current
     val selectedIndex by rememberUpdatedState(state.photoIndex)
     val scope=rememberCoroutineScope()
-    val motionEnabled = LocalPhotoMotionEnabled.current
+    val motionEnabled = LocalAppMotionEnabled.current
     val previous=stringResource(R.string.previous_photo)
     val next=stringResource(R.string.next_photo)
     val position=stringResource(R.string.photo_position,state.photoIndex+1,state.photos.size)

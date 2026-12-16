@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 
 @Composable
 internal fun CyclicItemSelector(labels:List<String>,selected:Int,enabled:Boolean,modifier:Modifier,onSelect:(Int)->Unit) {
@@ -34,7 +34,7 @@ internal fun CyclicItemSelector(labels:List<String>,selected:Int,enabled:Boolean
     val currentSelected by rememberUpdatedState(selected)
     val select by rememberUpdatedState(onSelect)
     val scope=rememberCoroutineScope()
-    val motionEnabled = LocalPhotoMotionEnabled.current
+    val motionEnabled = LocalAppMotionEnabled.current
     val rowHeight=with(LocalDensity.current) { maxOf(56f,48f*fontScale).dp }
     BoxWithConstraints(modifier) {
         val rowHeightPx=with(LocalDensity.current) { rowHeight.roundToPx() }

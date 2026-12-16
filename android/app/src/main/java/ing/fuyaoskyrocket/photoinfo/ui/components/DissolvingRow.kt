@@ -17,7 +17,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntSize
 import ing.fuyaoskyrocket.photoinfo.domain.motion.PhotoMotionTokens
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import kotlinx.coroutines.CancellationException
 
 /** Captures the last ordinary row once, then hands it to the original GPU dust renderer. */
@@ -26,7 +26,7 @@ internal fun DissolvingRow(removed: Boolean, onFinished: () -> Unit, content: @C
     val layer = rememberGraphicsLayer()
     val controller = LocalPhotoDissolve.current
     val density = LocalDensity.current
-    val motion = LocalPhotoMotionEnabled.current
+    val motion = LocalAppMotionEnabled.current
     val finish by rememberUpdatedState(onFinished)
     var measured by remember { mutableStateOf(IntSize.Zero) }
     var bounds by remember { mutableStateOf(Rect.Zero) }

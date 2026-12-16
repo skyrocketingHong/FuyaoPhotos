@@ -1,7 +1,7 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
 import androidx.compose.animation.core.tween
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 
 import android.content.Context
 import androidx.annotation.StringRes
@@ -66,7 +66,7 @@ fun PhotoInfoContent(photo: OriginalPhoto, controls: OriginalPreviewState, hdrAv
             bar = afterSummary) {
             if (header != null) item("page-intro") { header() }
             if (belowBar != null) item("below-bar") {
-                val motion = LocalPhotoMotionEnabled.current
+                val motion = LocalAppMotionEnabled.current
                 Box(Modifier.animateItem(fadeInSpec = if (motion) tween(180) else null,
                     placementSpec = if (motion) tween(200) else null, fadeOutSpec = null)) { belowBar() }
             }
@@ -79,7 +79,7 @@ fun PhotoInfoContent(photo: OriginalPhoto, controls: OriginalPreviewState, hdrAv
 private fun LazyListScope.detailGroups(groups: List<DetailGroup>) {
     groups.forEach { group ->
         item(group.title) {
-            val motion = LocalPhotoMotionEnabled.current
+            val motion = LocalAppMotionEnabled.current
             Column(Modifier.animateItem(fadeInSpec = if (motion) tween(180) else null,
                 placementSpec = if (motion) tween(200) else null, fadeOutSpec = if (motion) tween(120) else null),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {

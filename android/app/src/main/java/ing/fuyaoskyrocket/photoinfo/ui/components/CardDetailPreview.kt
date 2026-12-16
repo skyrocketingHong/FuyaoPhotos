@@ -1,6 +1,6 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 
 import android.graphics.Bitmap
 import android.graphics.RectF
@@ -152,7 +152,7 @@ private fun rememberAnimatedRects(
     var animated by remember(bitmap, crop) { mutableStateOf(targets) }
     var previousSelection by remember(bitmap, crop) { mutableStateOf(selectionKey) }
     var previousTargets by remember(bitmap, crop) { mutableStateOf(targets) }
-    val motionEnabled = LocalPhotoMotionEnabled.current
+    val motionEnabled = LocalAppMotionEnabled.current
     LaunchedEffect(bitmap, crop, selectionKey, targets, motionEnabled) {
         val selectionChanged = previousSelection != selectionKey
         previousSelection = selectionKey

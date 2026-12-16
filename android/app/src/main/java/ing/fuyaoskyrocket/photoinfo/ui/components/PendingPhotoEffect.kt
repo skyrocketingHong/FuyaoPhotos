@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 
 @Composable
 internal fun PendingPhotoEffect(
@@ -23,7 +23,7 @@ internal fun PendingPhotoEffect(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val motionEnabled = LocalPhotoMotionEnabled.current
+    val motionEnabled = LocalAppMotionEnabled.current
     val radius = animateDpAsState(if (active && motionEnabled) 7.dp else 0.dp, tween(180), label = "preview blur")
     val light = animateFloatAsState(if (active) 1f else 0f, tween(180), label = "preview light")
     val accent = MaterialTheme.colorScheme.primary

@@ -27,7 +27,7 @@ import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SharedTransitionLayout
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import ing.fuyaoskyrocket.photoinfo.ui.components.FullscreenPhotoBounds
 import ing.fuyaoskyrocket.photoinfo.ui.components.fullscreenPageEnter
 import ing.fuyaoskyrocket.photoinfo.ui.components.fullscreenPageExit
@@ -141,7 +141,7 @@ private val topLevelPages = topLevelTabs.map(PhotoTab::page)
 fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
     onAppearance: (Appearance) -> Unit, onExit: () -> Unit = {}) {
     val state = vm.state
-    val motion = LocalPhotoMotionEnabled.current
+    val motion = LocalAppMotionEnabled.current
     val metadata: MetadataViewModel = viewModel()
     val metadataState = metadata.state
     val metadataEdits: ing.fuyaoskyrocket.photoinfo.presentation.MetadataEditViewModel = viewModel()
@@ -863,7 +863,7 @@ private fun ExportDialog(width: Int, height: Int, count: Int, jpegRequired: Bool
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val scope = rememberCoroutineScope()
     var closing by remember { mutableStateOf(false) }
-    val motionEnabled = LocalPhotoMotionEnabled.current
+    val motionEnabled = LocalAppMotionEnabled.current
     val motion = rememberExportSheetMotion(anchor.takeIf { motionEnabled }, sheetState)
     fun closeSheet() {
         scope.launch {

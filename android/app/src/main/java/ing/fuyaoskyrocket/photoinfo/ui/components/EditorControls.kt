@@ -34,7 +34,7 @@ import ing.fuyaoskyrocket.photoinfo.presentation.LocationStatus
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.FuyaoSpacing
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.FuyaoPrimaryTabs
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.FuyaoTabPanel
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import kotlin.math.roundToInt
 
 @Composable
@@ -209,7 +209,7 @@ private fun EditorInspector(
     editingActive: Boolean,
     modifier: Modifier,
 ) {
-    val transitionMillis = if (LocalPhotoMotionEnabled.current) PhotoMotionTokens.controlMillis else 0
+    val transitionMillis = if (LocalAppMotionEnabled.current) PhotoMotionTokens.controlMillis else 0
     BoxWithConstraints(modifier) {
         val tight = maxHeight < 200.dp
         val controlHeight = if (tight) 56.dp else 72.dp

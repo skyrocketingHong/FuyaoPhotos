@@ -23,7 +23,7 @@ import ing.fuyaoskyrocket.photoinfo.domain.model.ExportFormat
 import ing.fuyaoskyrocket.photoinfo.domain.model.ExportOptions
 import kotlin.math.roundToInt
 import ing.fuyaoskyrocket.photoinfo.platform.ImageEncoderSupport
-import ing.fuyaoskyrocket.photoinfo.ui.theme.LocalPhotoMotionEnabled
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import ing.fuyaoskyrocket.photoinfo.domain.motion.PhotoMotionTokens
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.animateRowPosition
 
@@ -43,7 +43,7 @@ fun ExportOptionsControls(options: ExportOptions, onChange: (ExportOptions) -> U
     hasMotion: Boolean = false, hasPortrait: Boolean = false, showLiveOption: Boolean = true, showPortraitOption: Boolean = true,
     avifRequired: Boolean = false, editMetadata: Boolean = false, enabled: Boolean = true) {
     val supportedFormats=remember { ExportFormat.entries.filter(ImageEncoderSupport::supports) }
-    val motionEnabled = LocalPhotoMotionEnabled.current
+    val motionEnabled = LocalAppMotionEnabled.current
     val layout = ExportRowStructure(options)
     val row = Modifier.animateExportRow(layout)
     val available = ExportFormat.entries.filter { format ->
@@ -111,7 +111,7 @@ fun ExportOptionsControls(options: ExportOptions, onChange: (ExportOptions) -> U
 @Composable
 private fun ExportOptionHint(visible: Boolean, resource: Int, modifier: Modifier,
     color: Color = AppUiTheme.palette.muted) {
-    val motion = LocalPhotoMotionEnabled.current
+    val motion = LocalAppMotionEnabled.current
     AnimatedVisibility(visible, modifier,
         enter = fadeIn(tween(PhotoMotionTokens.reducedFadeMillis)),
         exit = fadeOut(tween(if (motion) 72 else PhotoMotionTokens.reducedFadeMillis))) {
