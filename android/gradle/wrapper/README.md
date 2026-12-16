@@ -1,6 +1,6 @@
 # Gradle Wrapper
 
-This project includes the official Gradle 9.6.1 Wrapper scripts and JAR, generated with the locally installed Gradle 9.6.1 distribution.
+This project includes the official Gradle 9.9.3 Wrapper scripts and JAR, generated with the locally installed Gradle 9.9.3 distribution.
 
 `gradle-wrapper.properties` pins the official distribution SHA-256. `./gradlew` uses an existing matching distribution cache, or downloads and verifies the distribution on first use. No separate bootstrap is required to open the project in Android Studio.
 

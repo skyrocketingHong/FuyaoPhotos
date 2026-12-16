@@ -1,52 +1,30 @@
-name: Android
+name: Android packages
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: APK variants
+        type: choice
+        options: [both, release, debug, releaseUnsigned, debugUnsigned, all]
+        default: both
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 permissions:
   contents: read
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: skyrocketingHong/FuyaoUI
-          ref: 88f0d477ac608922f93948ef7f39f4c3bcc2ed35
-          path: FuyaoUI
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-          log-accepted-android-sdk-licenses: false
-      - name: Install compile SDK
-        run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'platforms;android-37.2' 'build-tools;37.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
-      - name: Assemble the pinned FuyaoUI repository locally
-        working-directory: FuyaoUI
-        run: |
-          ./gradlew --max-workers=3 :core:publishReleasePublicationToStagingRepository \
-            :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository
-      - name: Unit tests, lint and Debug/Release APKs
-        env:
-          ORG_GRADLE_PROJECT_fuyaoRepository: ${{ github.workspace }}/FuyaoUI/build/repository
-        run: bash android/scripts/build-macos.sh
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: FuyaoPhotos-apks
-          path: |
-            android/app/build/outputs/apk/debug/*.apk
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/reports/tests/testDebugUnitTest/
-            android/app/build/reports/tests/testAndroidDom/
-            android/app/build/reports/lint-results-debug.html
-            android/app/build/reports/lint-results-release.html
+  android:
+    permissions:
+      contents: write
+    uses: skyrocketingHong/FuyaoUI/.github/workflows/android.yml@3af4d5e0742affdccf2db1afcb37fc3c8e319f54
+    with:
+      library: 3af4d5e0742affdccf2db1afcb37fc3c8e319f54
+      mode: ${{ inputs.mode || 'both' }}
+    secrets:
+      RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+      DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+      DEBUG_STORE_PASSWORD: ${{ secrets.DEBUG_STORE_PASSWORD }}
+      DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
+      DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}

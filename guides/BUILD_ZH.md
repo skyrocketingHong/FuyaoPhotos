@@ -7,13 +7,14 @@
 ### 环境要求
 
 - **JDK 17** 或兼容的更新版本
-- **Android SDK Platform 37**（兼容 `android-37` 与 `android-37.0`）
-- Gradle **9.6.1**（已通过 Gradle Wrapper 附带）
+- **Android SDK Platform 37.0 和 37.2**
+- Gradle **9.9.3**（已通过 Gradle Wrapper 附带）
 - 按需配置 `JAVA_HOME` 和 `ANDROID_HOME`；首次拉取未缓存依赖需要联网
 
 ### 构建命令
 
 ```bash
+(cd ../FuyaoUI && ./gradlew :core:publishReleasePublicationToStagingRepository :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository)
 cd android
 
 # macOS 可选步骤，使用须遵守 Apple 字体许可
@@ -22,6 +23,8 @@ bash scripts/copy-macos-font.sh
 # 依次执行动效常量检查、JVM 单元测试、Harmony DOM 兼容测试、Debug/Release Lint 与 APK 构建
 bash scripts/build-macos.sh
 ```
+
+每种类型提供四个架构包及一个通用包，用 `output-metadata.json` 选择 APK。GitHub 版本标签构建同时提供 Release 和 Debug，分别验证发布证书与开发证书。Debug 和 Debug Unsigned 带右上角标及异常报告。未签名包仅供单独构建。签名配置见 FuyaoUI 的 `docs/Integration_ZH.md`。
 
 构建产物输出在 `android/app/build/outputs/apk/debug/` 和 `android/app/build/outputs/apk/release/`。失败时返回非零退出码，排查时先看第一条报错。需要清理构建产物时，在 `android/` 下执行 `./gradlew clean`。
 

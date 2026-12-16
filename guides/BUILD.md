@@ -7,13 +7,14 @@
 ### Prerequisites
 
 - **JDK 17** or a compatible newer JDK
-- **Android SDK Platform 37** (`android-37` or `android-37.0`)
-- Gradle **9.6.1** (included via Gradle Wrapper)
+- **Android SDK platforms 37.0 and 37.2**
+- Gradle **9.9.3** (included via Gradle Wrapper)
 - Set `JAVA_HOME` and `ANDROID_HOME` if they are not in standard locations; first-time builds need network access to fetch dependencies
 
 ### Build Commands
 
 ```bash
+(cd ../FuyaoUI && ./gradlew :core:publishReleasePublicationToStagingRepository :ui:publishReleasePublicationToStagingRepository :liquidglass:publishReleasePublicationToStagingRepository)
 cd android
 
 # Optional on macOS; subject to Apple font licenses
@@ -22,6 +23,8 @@ bash scripts/copy-macos-font.sh
 # Runs motion-token check, JVM unit tests, Harmony DOM tests, Debug/Release Lint, and APK builds
 bash scripts/build-macos.sh
 ```
+
+Each build type produces four ABI splits and one universal APK. Select files using `output-metadata.json`. GitHub tag builds include signed Release and Debug APKs with separate verified certificates. Debug and Debug Unsigned include the ribbon and error dialog. Unsigned APKs are separate build options. See `docs/Integration.md` in FuyaoUI for signing configuration.
 
 Output APKs are written to `android/app/build/outputs/apk/debug/` and `android/app/build/outputs/apk/release/`. Any failure exits with a nonzero code; check the first reported error. Run `./gradlew clean` inside `android/` to clear build outputs.
 
