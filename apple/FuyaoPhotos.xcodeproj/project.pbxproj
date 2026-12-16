@@ -12,7 +12,7 @@
 
 /* Begin PBXFileReference section */
 		FBE700000000000000000002 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = ../shared/Version.xcconfig; sourceTree = "<group>"; };
-		C710B3D42F03979D0064CDF4 /* FuyaoPhotos.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FuyaoPhotos.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C710B3D42F03979D0064CDF4 /* Fuyao Photos.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Fuyao Photos.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -60,7 +60,7 @@
 		C710B3D52F03979D0064CDF4 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				C710B3D42F03979D0064CDF4 /* FuyaoPhotos.app */,
+				C710B3D42F03979D0064CDF4 /* Fuyao Photos.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -89,7 +89,7 @@
 				A12345678901234567890102 /* PhotoMapCore */,
 			);
 			productName = FuyaoPhotos;
-			productReference = C710B3D42F03979D0064CDF4 /* FuyaoPhotos.app */;
+			productReference = C710B3D42F03979D0064CDF4 /* Fuyao Photos.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
