@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val store = getSharedPreferences("app_theme", MODE_PRIVATE)
-        FuyaoSplashScreen(if (savedInstanceState == null) LaunchDuration.read(store) else 0)
+        FuyaoSplashScreen(store, savedInstanceState)
         super.onCreate(savedInstanceState)
         enableFuyaoEdgeToEdge()
         if (savedInstanceState == null) receivePhotos(intent)
