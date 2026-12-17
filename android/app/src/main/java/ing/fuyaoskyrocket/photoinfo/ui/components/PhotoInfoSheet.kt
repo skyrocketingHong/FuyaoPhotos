@@ -51,7 +51,7 @@ fun PhotoInfoContent(photo: OriginalPhoto, controls: OriginalPreviewState, hdrAv
     val groups = detailGroups(context, details)
     val kind = details.mimeType?.let { imageKind(context, it) }
     val size = details.byteCount?.let { android.text.format.Formatter.formatFileSize(context, it) }
-    val subtitle = listOfNotNull(kind, size).joinToString(" · ")
+    val subtitle = listOfNotNull(kind, size).joinToString(", ")
     key(photo.id) {
     if (display == PhotoInfoDisplay.FACTS) {
         FuyaoPageList(modifier, topInset) {

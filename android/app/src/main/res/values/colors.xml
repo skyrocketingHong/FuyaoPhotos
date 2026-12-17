@@ -10,10 +10,10 @@
   <string name="cp_sample_coordinates">(%1$d, %2$d)</string>
   <string name="cp_sample_coordinates_empty">Not available</string>
   <string name="cp_sample_coordinates_label">Pixel</string>
-  <string name="cp_sample_relative_position">X %1$.1f%% · Y %2$.1f%%</string>
+  <string name="cp_sample_relative_position">X %1$.1f%%, Y %2$.1f%%</string>
   <string name="cp_sample_relative_position_empty">Not available</string>
   <string name="cp_sample_relative_position_label">Position</string>
-  <string name="cp_sample_image_summary">%1$d × %2$d px · %3$s</string>
+  <string name="cp_sample_image_summary">%1$d × %2$d px (%3$s)</string>
   <string name="cp_sample_image_summary_label">Image</string>
   <string name="cp_ral_code">≈ RAL %1$d</string>
   <string name="cp_color_value_copied">Color value copied to clipboard</string>
@@ -45,7 +45,7 @@
   <string name="cp_css_oklch_function_label">oklch()</string>
   <string name="cp_css_color_function_label">color()</string>
   <string name="cp_css_name_exact">Exact match</string>
-  <string name="cp_css_name_nearest">Nearest · ΔEOK %1$s</string>
+  <string name="cp_css_name_nearest">Nearest match (ΔEOK %1$s)</string>
   <string name="cp_css_name_keyword_label">CSS keyword</string>
   <string name="cp_photo_resolution">Resolution</string>
   <string name="cp_photo_pixel_format">Pixel format</string>

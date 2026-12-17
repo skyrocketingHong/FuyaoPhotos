@@ -38,7 +38,7 @@ internal fun describePhoto(bitmap: Bitmap): PhotoColorInfo {
         else -> emptyList()
     }
     val componentRange = if (colorSpace != null && colorModel != null) {
-        (0 until colorModel.getComponentCount()).joinToString(" · ") { index ->
+        (0 until colorModel.getComponentCount()).joinToString("\n") { index ->
             val label = componentLabels.getOrElse(index) { "C${index + 1}" }
             "$label [${formatFloat(colorSpace.getMinValue(index))}, ${formatFloat(colorSpace.getMaxValue(index))}]"
         }

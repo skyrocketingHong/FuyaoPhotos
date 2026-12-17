@@ -40,7 +40,7 @@
   <string name="share">Share</string>
   <string name="original">Original</string>
   <string name="enlarge">Full-screen preview</string>
-  <string name="export_size">Original resolution · %1$d × %2$d</string>
+  <string name="export_size">Original resolution: %1$d × %2$d</string>
   <string name="keep_metadata">Keep EXIF capture details</string>
   <string name="export_boundary">JPEG, HEIC and AVIF can retain HDR gain maps. Video and portrait data require compatible output formats.</string>
   <string name="cancel">Cancel</string>
@@ -85,9 +85,9 @@
   <string name="inventory_hint">Camera access is needed to scan and link matching lenses on this device. No photos are taken. Save to apply changes.</string>
   <string name="scan_lenses">Scan and match lenses</string>
   <string name="inventory_failed">Lens details could not be read. Try again or add a lens manually.</string>
-  <string name="inventory_count">Visible lenses: %1$d · Logical cameras: %2$d</string>
+  <string name="inventory_count">Visible lenses: %1$d, Logical cameras: %2$d</string>
   <string name="inventory_incomplete">Some characteristics could not be read. This is not a complete hardware inventory.</string>
-  <string name="hardware_values">Physical focal lengths: %1$s mm · Apertures: %2$s</string>
+  <string name="hardware_values">Physical focal lengths: %1$s mm, Apertures: %2$s</string>
   <string name="configure_lens">Configure lens</string>
   <string name="add_lens">Add lens</string>
   <string name="edit_lens">Edit lens</string>
@@ -109,7 +109,7 @@
   <string name="media_validation_failed">The exported media container failed verification. No result was published.</string>
   <string name="media_hdr">Ultra HDR</string>
   <string name="media_motion">Motion Photo</string>
-  <string name="media_hdr_motion">Ultra HDR · Motion Photo</string>
+  <string name="media_hdr_motion">Ultra HDR Motion Photo</string>
   <string name="about">About</string>
   <string name="empty_title">Choose photos to edit</string>
   <string name="about_summary">Edit a photo information card, match saved lens profiles, and preserve supported Ultra HDR and Motion Photo data.</string>
@@ -147,7 +147,7 @@
   <string name="batch_limit">Select up to %1$d photos at a time.</string>
   <string name="batch_export">Save all %1$d photos</string>
   <string name="batch_export_size">Each of the %1$d photos keeps its original pixel dimensions.</string>
-  <string name="batch_saved">Saved %1$d photos · %2$d not saved</string>
+  <string name="batch_saved">Saved %1$d photos, %2$d not saved</string>
   <string name="importing_photos">Importing photos…</string>
   <string name="loading_photo">Loading photo…</string>
   <string name="loading_motion">Loading Motion Photo…</string>
@@ -159,7 +159,7 @@
   <string name="digital_range_hint">Optional limit for focal-length matching. If blank, coverage extends toward the next lens on the same device. Actual physical lens metadata takes priority.</string>
   <string name="digital_zoom_max">Maximum digital zoom (×, optional)</string>
   <string name="digital_zoom_error">Enter a value between the native maximum zoom and 200; fill both native zoom endpoints first.</string>
-  <string name="inventory_configured">Configured: %1$d · To configure: %2$d</string>
+  <string name="inventory_configured">Configured: %1$d, To configure: %2$d</string>
   <string name="all_lenses_configured">All detected lenses are configured. Edit them in the list below.</string>
   <string name="link_existing_lens">Link to: %1$s</string>
   <string name="duplicate_lens_binding">Multiple profiles use the same hardware lens ID. Remove duplicate bindings before saving.</string>
@@ -197,23 +197,22 @@
   <string name="photo_failure">Photo %1$d: %2$s</string>
   <string name="value_percent">%1$d%%</string>
   <string name="value_pixels">%1$d px</string>
-  <string name="hardware_identity">%1$s · ID %2$s</string>
-  <string name="profile_summary">%1$s · %2$s
-%3$s-%4$s mm</string>
+  <string name="hardware_identity">%1$s (ID %2$s)</string>
+  <string name="profile_summary">%1$s (%2$s)\n%3$s–%4$s mm</string>
   <string name="lens_action">%1$s: %2$s</string>
-  <string name="media_hdr_portrait">Ultra HDR · Portrait</string>
+  <string name="media_hdr_portrait">Ultra HDR Portrait</string>
   <string name="heic_sdr_hint">HEIC keeps the HDR gain map when present. Encoding support depends on your device.</string>
   <string name="heic_requires_android9">HEIC export requires Android 9 or later.</string>
   <string name="focal_example">24</string>
-  <string name="about_version">%1$s (%2$s) · %3$s</string>
-  <string name="about_credit">AGPL-3.0-only · 扶摇skyrocketing</string>
+  <string name="about_version">%1$s (%2$s, %3$s)</string>
+  <string name="about_credit">扶摇skyrocketing (AGPL-3.0-only)</string>
   <string name="reference_fonts">SF Compact Rounded Medium + SF Mono Medium</string>
   <string name="system_mixed_fonts">System proportional + monospace mix</string>
   <string name="full_preview_error">Original-size preview unavailable</string>
   <string name="retry_preview">Retry loading</string>
   <string name="keep_thumbnail_preview">Continue with thumbnail</string>
   <string name="full_preview_loading">Loading original-size preview…</string>
-  <string name="preview_quality">%1$s · %2$s</string>
+  <string name="preview_quality">%1$s (%2$s)</string>
   <string name="original_size_preview">Original size</string>
   <string name="thumbnail_preview">Thumbnail</string>
   <string name="keep_location">Keep location</string>
@@ -440,7 +439,7 @@
   <string name="lens_group_collapsed">Collapsed</string>
   <string name="lens_hardware_this_device">Use for this device</string>
   <string name="lens_hardware_bind">Link a hardware lens</string>
-  <string name="lens_hardware_id_hint">Imported ID: %1$s · Not linked</string>
+  <string name="lens_hardware_id_hint">Imported ID: %1$s (not linked)</string>
   <string name="lens_hardware_manual_description">Choose a lens from this device. Available focal lengths, facing and existing links are checked before linking. Save the configuration to apply changes.</string>
   <string name="lens_hardware_empty">No hardware lenses are available. Allow camera access and scan again on the device that uses this configuration.</string>
   <string name="lens_hardware_occupied">Already linked to another lens</string>

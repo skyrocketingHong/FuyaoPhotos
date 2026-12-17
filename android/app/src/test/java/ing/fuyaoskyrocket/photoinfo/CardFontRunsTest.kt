@@ -12,7 +12,7 @@ class CardFontRunsTest {
         assertEquals(listOf("75","3","2"),digits(text))
         val selected=CardFontRuns.monospacedDigits(text).flatMap { it.start until it.end }.toSet()
         text.forEachIndexed { index,c -> assertEquals(c in '0'..'9' && c != '1',index in selected) }
-        assertEquals(listOf("2","48","400"),digits("1/121 · 1.48 · ISO: 400"))
+        assertEquals(listOf("2","48","400"),digits("1/121, 1.48, ISO: 400"))
     }
     @Test fun proportionalOnesSplitRunsInModelNamesExposureAndZoom() {
         val text="iPHONE 18 PRO 1/121 (1X) 1.48 101 111"

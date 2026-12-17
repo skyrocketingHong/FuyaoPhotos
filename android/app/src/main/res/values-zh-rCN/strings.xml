@@ -40,7 +40,7 @@
   <string name="original">原图</string>
   <string name="original_preview">原片预览</string>
   <string name="enlarge">全屏预览</string>
-  <string name="export_size">原图尺寸 · %1$d × %2$d</string>
+  <string name="export_size">原图尺寸：%1$d × %2$d</string>
   <string name="keep_metadata">保留 EXIF 拍摄参数</string>
   <string name="export_boundary">JPEG、HEIC 和 AVIF 可保留 HDR 增益图。视频和人像数据需使用兼容的导出格式。</string>
   <string name="cancel">取消</string>
@@ -85,9 +85,9 @@
   <string name="inventory_hint">需要相机权限扫描并绑定本设备的匹配镜头，不会拍摄照片。修改后保存生效。</string>
   <string name="scan_lenses">扫描并识别镜头</string>
   <string name="inventory_failed">未能读取镜头参数。请重试，或手动添加镜头。</string>
-  <string name="inventory_count">可见镜头：%1$d · 逻辑相机：%2$d</string>
+  <string name="inventory_count">可见镜头：%1$d，逻辑相机：%2$d</string>
   <string name="inventory_incomplete">部分参数无法读取，此结果不代表设备全部硬件。</string>
-  <string name="hardware_values">物理焦距：%1$s mm · 光圈：%2$s</string>
+  <string name="hardware_values">物理焦距：%1$s mm，光圈：%2$s</string>
   <string name="configure_lens">配置镜头</string>
   <string name="add_lens">添加镜头</string>
   <string name="edit_lens">编辑镜头</string>
@@ -109,7 +109,7 @@
   <string name="media_validation_failed">导出的媒体容器未通过校验，未发布导出结果。</string>
   <string name="media_hdr">Ultra HDR</string>
   <string name="media_motion">动态照片</string>
-  <string name="media_hdr_motion">Ultra HDR · 动态照片</string>
+  <string name="media_hdr_motion">Ultra HDR 动态照片</string>
   <string name="about">关于</string>
   <string name="empty_title">选择要编辑的照片</string>
   <string name="about_summary">编辑照片信息卡、匹配保存的镜头配置，并保留支持的 Ultra HDR 和动态照片数据。</string>
@@ -147,7 +147,7 @@
   <string name="batch_limit">一次最多选择 %1$d 张照片。</string>
   <string name="batch_export">保存全部 %1$d 张</string>
   <string name="batch_export_size">%1$d 张照片分别保留各自的原始像素尺寸。</string>
-  <string name="batch_saved">已保存 %1$d 张 · 未保存 %2$d 张</string>
+  <string name="batch_saved">已保存 %1$d 张，未保存 %2$d 张</string>
   <string name="importing_photos">正在导入照片…</string>
   <string name="loading_photo">正在加载照片…</string>
   <string name="loading_motion">正在加载动态照片…</string>
@@ -159,7 +159,7 @@
   <string name="digital_range_hint">用于等效焦距匹配的可选上限。留空时按同设备下一镜头推断数码范围；明确的物理镜头信息优先。</string>
   <string name="digital_zoom_max">数码变焦最高倍率 (×, 可选)</string>
   <string name="digital_zoom_error">请先填写两个原生倍率，再填不小于原生最高倍率且不超过 200 的数值。</string>
-  <string name="inventory_configured">已配置 %1$d 个 · 待配置 %2$d 个</string>
+  <string name="inventory_configured">已配置 %1$d 个，待配置 %2$d 个</string>
   <string name="all_lenses_configured">本次检测到的镜头均已有配置，可在下方编辑。</string>
   <string name="link_existing_lens">关联已有配置：%1$s</string>
   <string name="duplicate_lens_binding">多个配置绑定了同一个硬件镜头 ID，请移除重复配置后保存。</string>
@@ -197,23 +197,22 @@
   <string name="photo_failure">第 %1$d 张：%2$s</string>
   <string name="value_percent">%1$d%%</string>
   <string name="value_pixels">%1$d px</string>
-  <string name="hardware_identity">%1$s · ID %2$s</string>
-  <string name="profile_summary">%1$s · %2$s
-%3$s-%4$s mm</string>
+  <string name="hardware_identity">%1$s（ID %2$s）</string>
+  <string name="profile_summary">%1$s（%2$s）\n%3$s–%4$s mm</string>
   <string name="lens_action">%1$s：%2$s</string>
-  <string name="media_hdr_portrait">Ultra HDR · 人像</string>
+  <string name="media_hdr_portrait">Ultra HDR 人像</string>
   <string name="heic_sdr_hint">HEIC 会保留照片的 HDR 增益图。编码支持取决于设备。</string>
   <string name="heic_requires_android9">导出 HEIC 需要 Android 9 或更高版本。</string>
   <string name="focal_example">24</string>
-  <string name="about_version">%1$s (%2$s) · %3$s</string>
-  <string name="about_credit">AGPL-3.0-only · 扶摇skyrocketing</string>
+  <string name="about_version">%1$s (%2$s, %3$s)</string>
+  <string name="about_credit">扶摇skyrocketing (AGPL-3.0-only)</string>
   <string name="reference_fonts">SF Compact Rounded Medium + SF Mono Medium</string>
   <string name="system_mixed_fonts">系统比例字形 + 等宽字形混排</string>
   <string name="full_preview_error">无法加载原尺寸预览</string>
   <string name="retry_preview">重新加载</string>
   <string name="keep_thumbnail_preview">继续查看缩略预览</string>
   <string name="full_preview_loading">正在加载原尺寸预览…</string>
-  <string name="preview_quality">%1$s · %2$s</string>
+  <string name="preview_quality">%1$s（%2$s）</string>
   <string name="original_size_preview">原尺寸</string>
   <string name="thumbnail_preview">缩略预览</string>
   <string name="keep_location">保留定位</string>
@@ -440,7 +439,7 @@
   <string name="lens_group_collapsed">已折叠</string>
   <string name="lens_hardware_this_device">设为本设备的配置</string>
   <string name="lens_hardware_bind">手动绑定镜头</string>
-  <string name="lens_hardware_id_hint">导入 ID：%1$s · 未绑定</string>
+  <string name="lens_hardware_id_hint">导入 ID 为 %1$s，尚未绑定</string>
   <string name="lens_hardware_manual_description">选择本设备镜头，绑定前会校验可用的焦距、朝向和已有绑定。保存配置后生效。</string>
   <string name="lens_hardware_empty">暂未读取到硬件镜头。请允许相机访问，并在使用此配置的设备上重新扫描。</string>
   <string name="lens_hardware_occupied">已绑定其他镜头配置</string>

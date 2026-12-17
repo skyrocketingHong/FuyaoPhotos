@@ -18,7 +18,7 @@ nonisolated enum ColorCatalog {
     static let ral: [ColorReference] = contents("RalColors", type: "csv").split(separator: "\n").compactMap { line in
         let fields = line.split(separator: ",", maxSplits: 4).map(String.init)
         guard fields.count == 5, let r = Double(fields[1]), let g = Double(fields[2]), let b = Double(fields[3]) else { return nil }
-        return ColorReference(name: "\(fields[0]) · \(fields[4])", rgb: SampleRGB(values: SIMD3(r, g, b) / 255))
+        return ColorReference(name: "\(fields[0]) \(fields[4])", rgb: SampleRGB(values: SIMD3(r, g, b) / 255))
     }
 
     static func nearestCSS(_ rgb: SampleRGB, ok: SIMD3<Double>) -> ColorReference? {

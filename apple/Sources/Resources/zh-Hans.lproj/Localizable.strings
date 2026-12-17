@@ -597,7 +597,7 @@
 "lens.hardware.thisDevice" = "设为本设备的配置";
 "lens.hardware.bind" = "手动绑定镜头";
 "lens.hardware.bound" = "已绑定镜头 ID：%@";
-"lens.hardware.hint" = "导入 ID：%@ · 未绑定";
+"lens.hardware.hint" = "导入 ID 为 %@，尚未绑定";
 "lens.hardware.empty" = "暂未读取到硬件镜头。请在使用此配置的设备上重新扫描。";
 "lens.hardware.occupied" = "已绑定其他镜头配置";
 "lens.hardware.mismatch" = "朝向或焦距不匹配";

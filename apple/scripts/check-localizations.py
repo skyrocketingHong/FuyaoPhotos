@@ -36,12 +36,16 @@ assert not missing_english and not missing_chinese, (
 )
 
 for key in english:
+    if chr(0xB7) in english[key] or chr(0xB7) in chinese[key]:
+        raise ValueError(f"Remove U+00B7 from translation {key}")
     en_args = PLACEHOLDER.findall(english[key].replace("%%", ""))
     zh_args = PLACEHOLDER.findall(chinese[key].replace("%%", ""))
     assert en_args == zh_args, f"Format placeholders differ for {key}: {en_args} vs {zh_args}"
 
 for path in SOURCE.rglob("*.swift"):
     source = path.read_text()
+    if chr(0xB7) in source or re.search(r"\\u\{0*b7\}", source, re.I):
+        raise ValueError(f"Remove U+00B7 from {path.relative_to(ROOT)}")
     assert not INTERPOLATED_LOOKUP.search(source), (
         f"{path}: build dynamic resource keys as String before LocalizedStringKey"
     )

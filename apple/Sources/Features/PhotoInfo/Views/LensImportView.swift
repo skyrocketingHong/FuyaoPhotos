@@ -157,6 +157,6 @@ private extension LensProfile {
         let lower = equivalentMin.formatted(.number.precision(.fractionLength(0...2)))
         let upper = equivalentMax.formatted(.number.precision(.fractionLength(0...2)))
         let focal = equivalentMin == equivalentMax ? "\(lower) mm" : "\(lower)-\(upper) mm"
-        return focal + " · " + String.localized(facing.titleKey)
+        return "\(focal) (\(String.localized(facing.titleKey)))"
     }
 }
