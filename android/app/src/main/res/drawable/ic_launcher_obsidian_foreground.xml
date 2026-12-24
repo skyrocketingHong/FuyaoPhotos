@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/ic_launcher_layer_shadow" />
-    <item android:drawable="@drawable/ic_launcher_obsidian_body" />
-    <item android:drawable="@drawable/ic_launcher_obsidian_detail" />
+    <item android:drawable="@drawable/ic_launcher_layer_shadow"/>
+    <item android:drawable="@drawable/ic_launcher_obsidian_artwork"/>
 </layer-list>

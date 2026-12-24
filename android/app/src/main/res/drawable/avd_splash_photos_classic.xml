@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/ic_launcher_classic_artwork">
+    <target android:name="barrel" android:animation="@animator/splash_barrel"/>
+    <target android:name="iris" android:animation="@animator/splash_iris"/>
+    <target android:name="blade1" android:animation="@animator/splash_aperture"/>
+    <target android:name="blade2" android:animation="@animator/splash_aperture"/>
+    <target android:name="blade3" android:animation="@animator/splash_aperture"/>
+    <target android:name="blade4" android:animation="@animator/splash_aperture"/>
+    <target android:name="blade5" android:animation="@animator/splash_aperture"/>
+    <target android:name="blade6" android:animation="@animator/splash_aperture"/>
+    <target android:name="exif" android:animation="@animator/splash_exif"/>
+    <target android:name="pin" android:animation="@animator/splash_shutter_light"/>
+    <target android:name="readout" android:animation="@animator/splash_readout"/>
+</animated-vector>
