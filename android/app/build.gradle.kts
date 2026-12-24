@@ -36,7 +36,6 @@ android {
     defaultConfig {
         applicationId = "ing.fuyaoskyrocket.photoinfo"
         minSdk = 26
-        externalNativeBuild.cmake.arguments("-DCMAKE_BUILD_TYPE=RelWithDebInfo")
         targetSdk = 37
         buildConfigField("String", "MARKETING_VERSION", "\"${fuyaoApk.marketingVersion.get()}\"")
         manifestPlaceholders["appLabel"] = "Fuyao Photos"
@@ -66,7 +65,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
-            initWith(getByName("release"))
+            isDebuggable = true
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".beta"
             manifestPlaceholders["appLabel"] = "Fuyao Photos Beta"
@@ -76,7 +75,7 @@ android {
             signingConfig = null
             applicationIdSuffix = ".beta.unsigned"
             manifestPlaceholders["appLabel"] = "Fuyao Photos Beta Unsigned"
-            matchingFallbacks += "release"
+            matchingFallbacks += "debug"
         }
         create("releaseUnsigned") {
             initWith(getByName("release"))
@@ -109,6 +108,8 @@ val androidDomRuntime = configurations.create("androidDomRuntime") {
 }
 
 dependencies {
+    debugImplementation("ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
+    add("debugUnsignedImplementation", "ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
     implementation("ing.fuyaoskyrocket.ui:liquidglass:27.0.0")
     // Android's snapshot DOM on the host, using a JDK 17-compatible runtime.
     // This isolated test configuration is never packaged in the application.

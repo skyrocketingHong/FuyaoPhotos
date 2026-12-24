@@ -33,7 +33,7 @@ class BuildNumberTests(unittest.TestCase):
 
     def run_script(self, *arguments, environment=None, check=True):
         env = os.environ.copy()
-        for key in ("FUYAO_BUILD_PHASE", "FUYAO_RESERVED_BUILD_NUMBER", "ACTION", "XCODE_RUNNING_FOR_PREVIEWS"):
+        for key in ("CONFIGURATION", "FUYAO_BUILD_PHASE", "FUYAO_RESERVED_BUILD_NUMBER", "ACTION", "XCODE_RUNNING_FOR_PREVIEWS"):
             env.pop(key, None)
         env.update(environment or {})
         return subprocess.run([sys.executable, str(self.script), *map(str, arguments)],
@@ -86,6 +86,14 @@ class BuildNumberTests(unittest.TestCase):
         self.prepare_processed_plist(beta=True)
         self.assertNotEqual(self.run_script("--info-plist", self.output, check=False).returncode, 0)
         self.assertFalse(self.counter.exists())
+
+    def test_configuration_must_match_the_channel_before_reservation(self):
+        for phase, configuration in (("release", "Debug"), ("beta", "Release")):
+            self.prepare_processed_plist(beta=phase == "beta")
+            env = {"CONFIGURATION": configuration, "FUYAO_BUILD_PHASE": phase}
+            result = self.run_script("--info-plist", self.output, environment=env, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(self.counter.exists())
 
     def test_pair_reuses_reservation_without_incrementing_twice(self):
         number, train, _ = self.run_script().stdout.split()

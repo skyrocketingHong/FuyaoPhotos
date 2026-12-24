@@ -18,15 +18,19 @@ bash scripts/test-cards.sh
 export FUYAO_BUILD_PHASE="${FUYAO_BUILD_PHASE:-release}"
 # Xcode removes stale products when a target name changes within one DerivedData directory.
 SUFFIX=""
-if [[ "$FUYAO_BUILD_PHASE" == beta ]]; then SUFFIX="-beta"; fi
+case "$FUYAO_BUILD_PHASE" in
+    beta) CONFIGURATION=Debug; SUFFIX="-beta" ;;
+    release) CONFIGURATION=Release ;;
+    *) echo "Expected FUYAO_BUILD_PHASE=beta or release" >&2; exit 2 ;;
+esac
 read -r BUILD_NUMBER BUILD_TRAIN MARKETING_VERSION < <(python3 scripts/reserve-build-number.py)
 printf 'Building Fuyao Photos %s (%s, build %s) for macOS and iOS Simulator.\n' \
     "$MARKETING_VERSION" "$BUILD_TRAIN" "$BUILD_NUMBER"
-xcodebuild -project FuyaoPhotos.xcodeproj -scheme FuyaoPhotos -configuration Release \
+xcodebuild -project FuyaoPhotos.xcodeproj -scheme FuyaoPhotos -configuration "$CONFIGURATION" \
     -destination 'generic/platform=macOS' -derivedDataPath ".build/macos$SUFFIX" CODE_SIGNING_ALLOWED=NO \
     FUYAO_BUILD_PHASE="$FUYAO_BUILD_PHASE" FUYAO_RESERVED_BUILD_NUMBER="$BUILD_NUMBER" \
     CURRENT_PROJECT_VERSION="$BUILD_NUMBER" FUYAO_BUILD_TRAIN="$BUILD_TRAIN" MARKETING_VERSION="$MARKETING_VERSION" build
-xcodebuild -project FuyaoPhotos.xcodeproj -scheme FuyaoPhotos -configuration Release \
+xcodebuild -project FuyaoPhotos.xcodeproj -scheme FuyaoPhotos -configuration "$CONFIGURATION" \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath ".build/ios$SUFFIX" CODE_SIGNING_ALLOWED=NO \
     FUYAO_BUILD_PHASE="$FUYAO_BUILD_PHASE" FUYAO_RESERVED_BUILD_NUMBER="$BUILD_NUMBER" \
     CURRENT_PROJECT_VERSION="$BUILD_NUMBER" FUYAO_BUILD_TRAIN="$BUILD_TRAIN" MARKETING_VERSION="$MARKETING_VERSION" build

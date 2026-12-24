@@ -108,6 +108,10 @@ def main() -> None:
 
     baseline, marketing, previous, anchor = read_project_version()
     phase = os.environ.get("FUYAO_BUILD_PHASE", "release")
+    if args.info_plist and "CONFIGURATION" in os.environ:
+        expected = "Debug" if phase == "beta" else "Release"
+        if os.environ["CONFIGURATION"] != expected:
+            raise ValueError(f"{phase} requires the {expected} Xcode configuration")
     template = None
     binary = False
     if args.info_plist:
