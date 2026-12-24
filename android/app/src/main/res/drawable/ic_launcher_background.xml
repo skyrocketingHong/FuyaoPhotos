@@ -5,31 +5,30 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="0"
-                android:startY="0"
-                android:endX="108"
-                android:endY="108">
-                <item android:color="@color/fuyao_ic_bg_start" android:offset="0.0" />
-                <item android:color="@color/fuyao_ic_bg_end" android:offset="1.0" />
+            <gradient android:type="linear" android:startX="12" android:startY="8" android:endX="96" android:endY="102">
+                <item android:color="@color/fuyao_ic_cer_bg_start" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_cer_bg_end" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
-
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="radial"
-                android:centerX="54"
-                android:centerY="50"
-                android:gradientRadius="46">
-                <item android:color="@color/fuyao_ic_bg_glow" android:offset="0.0" />
-                <item android:color="#00000000" android:offset="1.0" />
+            <gradient android:type="radial" android:centerX="44" android:centerY="34" android:gradientRadius="64">
+                <item android:color="@color/fuyao_ic_cer_bg_glow" android:offset="0.0" />
+                <item android:color="#00FFFFFF" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
+    <!-- Recessed rangefinder lens bay -->
+    <path android:pathData="M 54.00,21.40 A 27.60,27.60 0 1,0 54.00,76.60 A 27.60,27.60 0 1,0 54.00,21.40 Z"
+        android:fillColor="@color/fuyao_ic_cer_well_fill"
+        android:strokeColor="@color/fuyao_ic_cer_well_rim"
+        android:strokeWidth="1.0" />
+    <!-- Recessed lower EXIF strip bay -->
+    <path android:pathData="M 33.00,66.80 L 75.00,66.80 A 7.80,7.80 0 0 1 82.80,74.60 L 82.80,74.60 A 7.80,7.80 0 0 1 75.00,82.40 L 33.00,82.40 A 7.80,7.80 0 0 1 25.20,74.60 L 25.20,74.60 A 7.80,7.80 0 0 1 33.00,66.80 Z"
+        android:fillColor="@color/fuyao_ic_cer_well_fill"
+        android:strokeColor="@color/fuyao_ic_cer_well_rim"
+        android:strokeWidth="0.9" />
 </vector>

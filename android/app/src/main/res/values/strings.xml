@@ -463,4 +463,12 @@
   <string name="appearance_dark">Dark</string>
   <string name="glass_navigation">Glass navigation bar</string>
   <string name="glass_navigation_hint">Use a blurred photo background and a moving selection indicator in the bottom bar. Turn off for a solid surface.</string>
+  <string name="app_icon_ceramic_label">Rangefinder Ceramic (Default)</string>
+  <string name="app_icon_ceramic_summary">Machined 6-blade shutter iris with warm ceramic EXIF strip</string>
+  <string name="app_icon_tangerine_label">Tangerine Shutter</string>
+  <string name="app_icon_tangerine_summary">Signature warm orange aperture blades with frosted EXIF bar</string>
+  <string name="app_icon_obsidian_label">Obsidian Camera</string>
+  <string name="app_icon_obsidian_summary">Dark matte titanium aperture with glowing amber EXIF readout</string>
+  <string name="app_icon_monet_label">Dynamic Monet</string>
+  <string name="app_icon_monet_summary">Adapts lens barrel and EXIF bar colors to your wallpaper</string>
 </resources>

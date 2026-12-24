@@ -463,4 +463,12 @@
   <string name="appearance_dark">深色</string>
   <string name="glass_navigation">玻璃导航栏</string>
   <string name="glass_navigation_hint">底部导航使用照片模糊背景和滑动选中态。关闭后使用纯色背景。</string>
+  <string name="app_icon_ceramic_label">陶白光圈（默认）</string>
+  <string name="app_icon_ceramic_summary">六叶机械光圈与哑光陶白 EXIF 铭牌条，嵌入深灰机身面板</string>
+  <string name="app_icon_tangerine_label">琥珀橙光</string>
+  <string name="app_icon_tangerine_summary">经典暖橙六叶光圈与磨砂浅白信息条</string>
+  <string name="app_icon_obsidian_label">暗夜黑曜</string>
+  <string name="app_icon_obsidian_summary">深钛黑哑光镜头与暖橙发光 EXIF 指示条</string>
+  <string name="app_icon_monet_label">动态莫奈</string>
+  <string name="app_icon_monet_summary">光圈镜环与信息条自动跟随系统壁纸配色</string>
 </resources>

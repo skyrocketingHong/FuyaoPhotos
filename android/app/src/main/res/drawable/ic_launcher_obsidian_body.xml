@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Raised machined lens barrel ring -->
+    <path android:pathData="M 54.00,25.60 A 23.40,23.40 0 1,0 54.00,72.40 A 23.40,23.40 0 1,0 54.00,25.60 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="36" android:startY="28" android:endX="72" android:endY="70">
+                <item android:color="@color/fuyao_ic_obs_ring_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_obs_ring_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M 54.00,26.20 A 22.80,22.80 0 1,0 54.00,71.80 A 22.80,22.80 0 1,0 54.00,26.20 Z"
+        android:strokeColor="@color/fuyao_ic_obs_ring_rim" android:strokeWidth="0.9" />
+    <!-- Dark optical interior chamber -->
+    <path android:pathData="M 54.00,29.20 A 19.80,19.80 0 1,0 54.00,68.80 A 19.80,19.80 0 1,0 54.00,29.20 Z" android:fillColor="#FF111419" />
+    <!-- 6-blade sculpted shutter iris -->
+    <path android:pathData="M 63.57,49.52 L 57.54,30.94 A 18.40,18.40 0 0 1 70.80,41.49 Z" android:strokeColor="@color/fuyao_ic_obs_blade_rim" android:strokeWidth="0.5">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="38" android:startY="32" android:endX="70" android:endY="66">
+                <item android:color="@color/fuyao_ic_obs_blade_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_obs_blade_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M 58.34,57.55 L 71.41,43.03 A 18.40,18.40 0 0 1 68.90,59.79 Z" android:strokeColor="@color/fuyao_ic_obs_blade_rim" android:strokeWidth="0.5">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="38" android:startY="32" android:endX="70" android:endY="66">
+                <item android:color="@color/fuyao_ic_obs_blade_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_obs_blade_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M 48.77,57.03 L 67.87,61.09 A 18.40,18.40 0 0 1 52.11,67.30 Z" android:strokeColor="@color/fuyao_ic_obs_blade_rim" android:strokeWidth="0.5">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="38" android:startY="32" android:endX="70" android:endY="66">
+                <item android:color="@color/fuyao_ic_obs_blade_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_obs_blade_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M 44.43,48.48 L 50.46,67.06 A 18.40,18.40 0 0 1 37.20,56.51 Z" android:strokeColor="@color/fuyao_ic_obs_blade_rim" android:strokeWidth="0.5">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="38" android:startY="32" android:endX="70" android:endY="66">
+                <item android:color="@color/fuyao_ic_obs_blade_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_obs_blade_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M 49.66,40.45 L 36.59,54.97 A 18.40,18.40 0 0 1 39.10,38.21 Z" android:strokeColor="@color/fuyao_ic_obs_blade_rim" android:strokeWidth="0.5">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="38" android:startY="32" android:endX="70" android:endY="66">
+                <item android:color="@color/fuyao_ic_obs_blade_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_obs_blade_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M 59.23,40.97 L 40.13,36.91 A 18.40,18.40 0 0 1 55.89,30.70 Z" android:strokeColor="@color/fuyao_ic_obs_blade_rim" android:strokeWidth="0.5">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="38" android:startY="32" android:endX="70" android:endY="66">
+                <item android:color="@color/fuyao_ic_obs_blade_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_obs_blade_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle inner optical aperture ring -->
+    <path android:pathData="M 54.00,29.40 A 19.60,19.60 0 1,0 54.00,68.60 A 19.60,19.60 0 1,0 54.00,29.40 Z"
+        android:strokeColor="#38FFFFFF" android:strokeWidth="0.7" />
+    <!-- Cast shadow of EXIF telemetry pill onto lower barrel -->
+    <path android:pathData="M 34.50,67.20 L 73.50,67.20 A 6.70,6.70 0 0 1 80.20,73.90 L 80.20,73.90 A 6.70,6.70 0 0 1 73.50,80.60 L 34.50,80.60 A 6.70,6.70 0 0 1 27.80,73.90 L 27.80,73.90 A 6.70,6.70 0 0 1 34.50,67.20 Z" android:fillColor="#44000000" />
+    <!-- Flush sculpted EXIF telemetry strip -->
+    <path android:pathData="M 33.90,68.40 L 74.10,68.40 A 5.90,5.90 0 0 1 80.00,74.30 L 80.00,74.30 A 5.90,5.90 0 0 1 74.10,80.20 L 33.90,80.20 A 5.90,5.90 0 0 1 28.00,74.30 L 28.00,74.30 A 5.90,5.90 0 0 1 33.90,68.40 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="68.4" android:endX="54" android:endY="80.2">
+                <item android:color="@color/fuyao_ic_obs_card_top" android:offset="0.0" />
+                <item android:color="@color/fuyao_ic_obs_card_bottom" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M 33.90,68.90 L 74.10,68.90 A 5.40,5.40 0 0 1 79.50,74.30 L 79.50,74.30 A 5.40,5.40 0 0 1 74.10,79.70 L 33.90,79.70 A 5.40,5.40 0 0 1 28.50,74.30 L 28.50,74.30 A 5.40,5.40 0 0 1 33.90,68.90 Z"
+        android:strokeColor="@color/fuyao_ic_obs_card_rim" android:strokeWidth="0.85" />
+</vector>

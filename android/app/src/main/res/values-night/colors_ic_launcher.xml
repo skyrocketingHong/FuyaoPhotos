@@ -1,6 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="fuyao_ic_bg_start">#FF221A16</color>
-    <color name="fuyao_ic_bg_end">#FF120E0C</color>
-    <color name="fuyao_ic_bg_glow">#33FB923C</color>
+    <!-- Default: Rangefinder Ceramic Aperture (Night) -->
+    <color name="fuyao_ic_cer_bg_start">#FF1E2228</color>
+    <color name="fuyao_ic_cer_bg_end">#FF101317</color>
+    <color name="fuyao_ic_cer_bg_glow">#16FFFFFF</color>
+    <color name="fuyao_ic_cer_well_fill">#78050608</color>
+    <color name="fuyao_ic_cer_well_rim">#1AFFFFFF</color>
+    <!-- Brand: Tangerine Shutter Edition (Night) -->
+    <color name="fuyao_ic_tan_bg_start">#FF241A15</color>
+    <color name="fuyao_ic_tan_bg_end">#FF120C0A</color>
+    <color name="fuyao_ic_tan_bg_glow">#38FB923C</color>
+    <color name="fuyao_ic_tan_well_fill">#640C0704</color>
+    <color name="fuyao_ic_tan_well_rim">#30FB923C</color>
+    <color name="fuyao_ic_tan_card_top">#E8342823</color>
+    <color name="fuyao_ic_tan_card_bottom">#E8201815</color>
+    <color name="fuyao_ic_tan_card_rim">#44FED7AA</color>
+    <color name="fuyao_ic_tan_bar_track">#48FFFFFF</color>
+    <!-- Dynamic Monet (Night fallback) -->
+    <color name="fuyao_ic_monet_bg_start">#FF221B16</color>
+    <color name="fuyao_ic_monet_bg_end">#FF120E0B</color>
+    <color name="fuyao_ic_monet_well_fill">#55000000</color>
+    <color name="fuyao_ic_monet_well_rim">#24FFFFFF</color>
+    <color name="fuyao_ic_monet_ring_top">#FF9A6842</color>
+    <color name="fuyao_ic_monet_ring_bottom">#FF54341C</color>
+    <color name="fuyao_ic_monet_ring_rim">#33FFFFFF</color>
+    <color name="fuyao_ic_monet_blade_top">#FF784E2F</color>
+    <color name="fuyao_ic_monet_blade_bottom">#FF3D2413</color>
+    <color name="fuyao_ic_monet_blade_rim">#28FFFFFF</color>
+    <color name="fuyao_ic_monet_card_top">#FF4A311E</color>
+    <color name="fuyao_ic_monet_card_bottom">#FF332114</color>
+    <color name="fuyao_ic_monet_card_rim">#38FFFFFF</color>
+    <color name="fuyao_ic_monet_bar_track">#52FFFFFF</color>
+    <color name="fuyao_ic_monet_accent_start">#FFF6B88C</color>
+    <color name="fuyao_ic_monet_accent_end">#FFD07B42</color>
 </resources>

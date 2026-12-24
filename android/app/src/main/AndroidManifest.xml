@@ -20,10 +20,6 @@
     <activity android:name=".MainActivity" android:theme="@style/Theme.Fuyao.Starting" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true"
       android:windowSoftInputMode="adjustResize">
       <intent-filter>
-        <action android:name="android.intent.action.MAIN" />
-        <category android:name="android.intent.category.LAUNCHER" />
-      </intent-filter>
-      <intent-filter>
         <action android:name="android.intent.action.SEND" />
         <category android:name="android.intent.category.DEFAULT" />
         <data android:mimeType="image/*" />
@@ -52,5 +48,59 @@
         <action android:name="android.intent.action.SEND_MULTIPLE" />
       </intent-filter>
     </activity>
+    <!-- Standard Android launcher icon aliases. MainActivity stays enabled so
+         share sheets, document views and explicit intents never break. -->
+    <activity-alias
+      android:name="ing.fuyaoskyrocket.photoinfo.LauncherDefault"
+      android:targetActivity=".MainActivity"
+      android:enabled="true"
+      android:exported="true"
+      android:icon="@mipmap/ic_launcher"
+      android:roundIcon="@mipmap/ic_launcher_round"
+      android:label="${appLabel}">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias
+      android:name="ing.fuyaoskyrocket.photoinfo.LauncherTangerine"
+      android:targetActivity=".MainActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_launcher_tangerine"
+      android:roundIcon="@mipmap/ic_launcher_tangerine_round"
+      android:label="${appLabel}">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias
+      android:name="ing.fuyaoskyrocket.photoinfo.LauncherObsidian"
+      android:targetActivity=".MainActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_launcher_obsidian"
+      android:roundIcon="@mipmap/ic_launcher_obsidian_round"
+      android:label="${appLabel}">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias
+      android:name="ing.fuyaoskyrocket.photoinfo.LauncherMonet"
+      android:targetActivity=".MainActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_launcher_monet"
+      android:roundIcon="@mipmap/ic_launcher_monet_round"
+      android:label="${appLabel}">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
   </application>
 </manifest>

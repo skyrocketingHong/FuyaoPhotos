@@ -477,7 +477,7 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
     }
     val store = remember(context) { context.getSharedPreferences("app_theme", 0) }
     val shared = SettingsPages(navigation, store, photoThemes, LocalAppearance.current,
-        onAppearance, items, glassBar, photoAbout())
+        onAppearance, items, glassBar, photoAbout(), appIcons = photoAppIcons())
     @Composable fun preferences(entry: NavBackStackEntry, category: SettingsCategory?) {
         fun active() = entry === navigation.currentBackStackEntry && atPage(PhotoPage.SETTINGS)
         SettingsScreen(state.settings, state.photos.isNotEmpty(), shared.rows(entry), category,
