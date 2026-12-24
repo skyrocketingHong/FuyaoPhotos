@@ -1,5 +1,9 @@
 # Changelog
 
+## 27.1.1 (2026-12-24)
+
+- Share release checkpoints between Android and Apple builds. Beta has a separate application ID and keeps debugging enabled. About shows the build number.
+
 ## 27.0 (2026-09-21)
 
 Initial release of Fuyao Photo Info for Android 8.0 and later.

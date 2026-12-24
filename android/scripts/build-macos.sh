@@ -21,13 +21,13 @@ if [[ ! -f "$SDK/platforms/android-37.2/android.jar" ]]; then
 fi
 export ANDROID_HOME="$SDK"
 cd "$ROOT"
-# Unit tests, Debug/Release Lint and APKs; release signing is never assumed.
-./gradlew --no-daemon :app:testDebugUnitTest :app:testAndroidDom :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease "$@"
+# Unit tests, Debug/Release Lint and signed Release APKs; release signing is never assumed.
+./gradlew --no-daemon :app:testDebugUnitTest :app:testAndroidDom :app:lintDebug :app:lintRelease :app:assembleRelease "$@"
 python3 - "$ROOT" <<'PYMETA'
 from pathlib import Path
 import json, sys
 root = Path(sys.argv[1])
-for variant in ('debug', 'release'):
+for variant in ('release',):
     metadata = root / f'app/build/outputs/apk/{variant}/output-metadata.json'
     result = json.loads(metadata.read_text())
     for artifact in result['elements']:

@@ -24,9 +24,9 @@ bash scripts/copy-macos-font.sh
 bash scripts/build-macos.sh
 ```
 
-每种类型提供四个架构包及一个通用包，用 `output-metadata.json` 选择 APK。GitHub 版本标签构建同时提供 Release 和 Debug，分别验证发布证书与开发证书。Debug 和 Debug Unsigned 带右上角标及异常报告。未签名包仅供单独构建。签名配置见 FuyaoUI 的 `docs/Integration_ZH.md`。
+本地默认打包签名 Release。推送到 `main`、`beta`、`beta/**` 或推送 `vY.M.P-beta…` 标签时，GitHub Actions 仅打包可调试的签名 Beta，产物保存在 Actions，不创建 Release。只有正式版本标签 `vY.M.P` 进入发布流程。
 
-构建产物输出在 `android/app/build/outputs/apk/debug/` 和 `android/app/build/outputs/apk/release/`。失败时返回非零退出码，排查时先看第一条报错。需要清理构建产物时，在 `android/` 下执行 `./gradlew clean`。
+构建产物输出在 `android/app/build/outputs/apk/release/`。失败时返回非零退出码，排查时先看第一条报错。需要清理构建产物时，在 `android/` 下执行 `./gradlew clean`。
 
 ### 通过 ADB 安装
 
@@ -49,16 +49,14 @@ PYAPK
 
 | 变体 | 应用 ID 后缀 | 签名方式 |
 | --- | --- | --- |
-| Debug | `.debug` | 本机调试密钥 |
-| Debug Unsigned | `.debug.unsigned` | 无 |
+| Beta | `.beta` | 本机调试密钥 |
 | Release | 无 | 已配置私钥，缺失时回退本机调试密钥 |
-| Release Unsigned | `.unsigned` | 无 |
 
-参考 [android/signing.properties.example](../android/signing.properties.example) 创建被 Git 忽略的 `android/signing.properties` 即可启用私有签名。签名变体启用 APK v1 和 v2 签名，Unsigned 变体需要自行签名后安装。Release 构建启用 R8 代码混淆与资源压缩。
+参考 [android/signing.properties.example](../android/signing.properties.example) 创建被 Git 忽略的 `android/signing.properties` 即可启用私有签名。签名变体启用 APK v1 和 v2 签名。Release 构建启用 R8 代码混淆与资源压缩。
 
 ### 共享版本与 APK 命名
 
-Android 与 Apple 共用 [shared/Version.xcconfig](../shared/Version.xcconfig) 中的产品版本号。Android 当前使用 **1B** 构建序列，每次构建递增一次，同次构建的所有变体和 ABI 共用该序号。APK 涵盖 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` 与 `universal`：
+Android 与 Apple 共用 [shared/Version.xcconfig](../shared/Version.xcconfig) 中的产品版本号。Android 从共享配置读取构建序列，每次构建递增一次，同次构建的所有变体和 ABI 共用该序号。APK 涵盖 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` 与 `universal`：
 
 ```text
 FuyaoPhotos-<包名>-<版本>(1B<序号>)-<ABI>-<变体>.apk

@@ -24,9 +24,9 @@ bash scripts/copy-macos-font.sh
 bash scripts/build-macos.sh
 ```
 
-Each build type produces four ABI splits and one universal APK. Select files using `output-metadata.json`. GitHub tag builds include signed Release and Debug APKs with separate verified certificates. Debug and Debug Unsigned include the ribbon and error dialog. Unsigned APKs are separate build options. See `docs/Integration.md` in FuyaoUI for signing configuration.
+Local builds default to signed Release APKs. Pushes to `main`, `beta`, `beta/**` or `vY.M.P-beta…` tags build only signed, debuggable Beta APKs as Actions artifacts. Only stable `vY.M.P` tags enter the release workflow.
 
-Output APKs are written to `android/app/build/outputs/apk/debug/` and `android/app/build/outputs/apk/release/`. Any failure exits with a nonzero code; check the first reported error. Run `./gradlew clean` inside `android/` to clear build outputs.
+Output APKs are written to `android/app/build/outputs/apk/release/`. Any failure exits with a nonzero code; check the first reported error. Run `./gradlew clean` inside `android/` to clear build outputs.
 
 ### Installing via ADB
 
@@ -49,12 +49,10 @@ A successful install prints `Success`. If ADB reports a signature mismatch, rebu
 
 | Variant | Application ID suffix | Signing |
 | --- | --- | --- |
-| Debug | `.debug` | Local debug key |
-| Debug Unsigned | `.debug.unsigned` | None |
+| Beta | `.beta` | Local debug key |
 | Release | None | Configured private key, or local debug key |
-| Release Unsigned | `.unsigned` | None |
 
-Copy and fill [android/signing.properties.example](../android/signing.properties.example) as `android/signing.properties` (gitignored) to enable private signing. Signed variants enable APK v1 and v2 signatures; unsigned variants must be signed before installation. Release builds enable R8 and resource shrinking.
+Copy and fill [android/signing.properties.example](../android/signing.properties.example) as `android/signing.properties` (gitignored) to enable private signing. Signed variants enable APK v1 and v2 signatures. Release builds enable R8 and resource shrinking.
 
 ### Shared Version and APK Naming
 

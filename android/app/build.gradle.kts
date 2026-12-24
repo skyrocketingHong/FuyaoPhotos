@@ -70,20 +70,6 @@ android {
             applicationIdSuffix = ".beta"
             manifestPlaceholders["appLabel"] = "Fuyao Photos Beta"
         }
-        create("debugUnsigned") {
-            initWith(getByName("debug"))
-            signingConfig = null
-            applicationIdSuffix = ".beta.unsigned"
-            manifestPlaceholders["appLabel"] = "Fuyao Photos Beta Unsigned"
-            matchingFallbacks += "debug"
-        }
-        create("releaseUnsigned") {
-            initWith(getByName("release"))
-            signingConfig = null
-            applicationIdSuffix = ".unsigned"
-            manifestPlaceholders["appLabel"] = "Fuyao Photos Release Unsigned"
-            matchingFallbacks += "release"
-        }
     }
     buildFeatures { compose = true; buildConfig = true }
     // Keep only the locales the app actually ships; must match res/xml/locales_config.xml.
@@ -109,7 +95,6 @@ val androidDomRuntime = configurations.create("androidDomRuntime") {
 
 dependencies {
     debugImplementation("ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
-    add("debugUnsignedImplementation", "ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
     implementation("ing.fuyaoskyrocket.ui:liquidglass:27.0.0")
     // Android's snapshot DOM on the host, using a JDK 17-compatible runtime.
     // This isolated test configuration is never packaged in the application.

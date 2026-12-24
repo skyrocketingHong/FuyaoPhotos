@@ -5,20 +5,21 @@ on:
       mode:
         description: APK variants
         type: choice
-        options: [both, release, debug, releaseUnsigned, debugUnsigned, all]
-        default: both
+        options: [beta, release, both]
+        default: beta
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    branches: [main, beta, 'beta/**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+-beta*']
 permissions:
   contents: read
 jobs:
   android:
     permissions:
       contents: write
-    uses: skyrocketingHong/FuyaoUI/.github/workflows/android.yml@f4431edcc67513e63352720b8731e6536a684e0c
+    uses: skyrocketingHong/FuyaoUI/.github/workflows/android.yml@40e93b69927954c9d06ec0773793ce3bfcab710e
     with:
-      library: f4431edcc67513e63352720b8731e6536a684e0c
-      mode: ${{ inputs.mode || 'both' }}
+      library: 40e93b69927954c9d06ec0773793ce3bfcab710e
+      mode: ${{ inputs.mode || 'beta' }}
     secrets:
       RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
       RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
