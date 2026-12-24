@@ -2,6 +2,8 @@
 
 ## 27.1.1 (2026-12-24)
 
+> The Android signing certificate changed after 27.0. Android cannot install this release over an app signed with the old key. Save unfinished edits, verify exported photos outside the app, and record any custom settings before uninstalling the old version. Reinstall the signed Release APK and restore your settings. This change applies only to Android.
+
 - Share release checkpoints between Android and Apple builds. Beta has a separate application ID and keeps debugging enabled. About shows the build number.
 
 ## 27.0 (2026-09-21)
