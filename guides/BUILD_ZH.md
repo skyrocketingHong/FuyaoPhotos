@@ -24,9 +24,9 @@ bash scripts/copy-macos-font.sh
 bash scripts/build-macos.sh
 ```
 
-本地默认打包签名 Release。推送到 `main`、`beta`、`beta/**` 或推送 `vY.M.P-beta…` 标签时，GitHub Actions 仅打包可调试的签名 Beta，产物保存在 Actions，不创建 Release。只有正式版本标签 `vY.M.P` 进入发布流程。
+本地默认打包签名 Beta（Gradle 的 debug 变体），仅按明确要求或正式发布流程构建 Release。推送到 `main`、`beta`、`beta/**` 或推送 `vY.M.P-beta…` 标签时，GitHub Actions 仅打包可调试的签名 Beta，产物保存在 Actions，不创建 Release。只有正式版本标签 `vY.M.P` 进入发布流程。
 
-构建产物输出在 `android/app/build/outputs/apk/release/`。失败时返回非零退出码，排查时先看第一条报错。需要清理构建产物时，在 `android/` 下执行 `./gradlew clean`。
+默认输出至 `android/app/build/outputs/apk/debug/`。将 `--release` 作为脚本首个参数时，正式包输出至 `android/app/build/outputs/apk/release/`。失败时返回非零退出码，排查时先看第一条报错。需要清理构建产物时，在 `android/` 下执行 `./gradlew clean`。
 
 ### 通过 ADB 安装
 

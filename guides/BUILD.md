@@ -24,9 +24,9 @@ bash scripts/copy-macos-font.sh
 bash scripts/build-macos.sh
 ```
 
-Local builds default to signed Release APKs. Pushes to `main`, `beta`, `beta/**` or `vY.M.P-beta…` tags build only signed, debuggable Beta APKs as Actions artifacts. Only stable `vY.M.P` tags enter the release workflow.
+Use signed Beta APKs (the Gradle debug variant) for local development. Select Release explicitly for production builds. Pushes to `main`, `beta`, `beta/**` or `vY.M.P-beta…` tags build only signed, debuggable Beta APKs as Actions artifacts. Only stable `vY.M.P` tags enter the release workflow.
 
-Output APKs are written to `android/app/build/outputs/apk/release/`. Any failure exits with a nonzero code; check the first reported error. Run `./gradlew clean` inside `android/` to clear build outputs.
+The script writes Beta APKs to `android/app/build/outputs/apk/debug/`. Pass `--release` first to build Release APKs under `android/app/build/outputs/apk/release/`. Any failure exits with a nonzero code; check the first reported error. Run `./gradlew clean` inside `android/` to clear build outputs.
 
 ### Installing via ADB
 
