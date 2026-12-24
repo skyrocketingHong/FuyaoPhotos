@@ -31,7 +31,6 @@ import ing.fuyaoskyrocket.photoinfo.ui.components.ExportOptionsControls
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.*
 import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import androidx.compose.ui.graphics.vector.ImageVector
-import ing.fuyaoskyrocket.photoinfo.BuildConfig
 import ing.fuyaoskyrocket.ui.R as UiR
 import androidx.compose.ui.res.vectorResource
 import ing.fuyaoskyrocket.ui.AppUiTheme
@@ -47,7 +46,6 @@ internal fun photoAbout(): About {
     return About(
         description = stringResource(R.string.about_summary),
         author = "扶摇skyrocketing",
-        version = BuildConfig.MARKETING_VERSION,
         projectUrl = project,
         features = listOf(
             AppRow.Info("metadata", stringResource(R.string.photo_metadata_title), stringResource(R.string.photo_metadata_description)),

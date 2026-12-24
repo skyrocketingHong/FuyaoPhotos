@@ -17,7 +17,7 @@
 
 ## 构建计数、打包、签名和 CI
 
-- Android 被忽略的 `.build-counter` 跨版本累计，27.1/1B 的基线为 78，序号为累计数减 78；versionCode 基数固定 `272`，后接至少三位序号，例如 1B2 为 `272002`。一次 Gradle 调用的各 ABI/变体共用编号，help/dry-run 不计数，失败不退号。APK 命名沿用应用名-包名-营销版本(构建号)-ABI-变体，提供四 ABI 与 universal；后续营销版本的基线只在用户明确准备 Release 时变更。
+- Android 共享打包插件按 `shared/Version.xcconfig` 的发布基线与 `android/.build-counter` 分配序号。一次 Gradle 调用的各 ABI 和变体共用预约，help、dry-run 不计数，失败不退号。debug 任务输出与 Release 同优化的独立 Beta 包。APK 的 versionName 保存 Build Number，FuyaoUI 统一展示，versionCode 仅作安装顺序检查。
 
 - Apple App target 的计数阶段必须在 Xcode 处理 Info.plist 后、CodeSign 前写入一致的 `CFBundleVersion` 和 `FuyaoBuildTrain`；直接 Build 也自动预约编号。命令行单/双平台脚本通过 `FUYAO_RESERVED_BUILD_NUMBER` 复用已预约编号，不能再加一次。项目中的静态构建号仅是基线；不在构建中改写项目源码、不在签名后修改 App。持久计数器不列为 Xcode 可清理的构建输出。
 

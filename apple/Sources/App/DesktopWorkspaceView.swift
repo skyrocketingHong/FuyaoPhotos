@@ -19,7 +19,7 @@ struct DesktopWorkspaceView: View {
                 }
             }
             .listStyle(.sidebar)
-            .navigationTitle(Text(verbatim: "Fuyao Photos"))
+            .navigationTitle(Text(verbatim: FuyaoPhotosApp.displayName))
             .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 260)
             .toolbar {
                 ToolbarItem {

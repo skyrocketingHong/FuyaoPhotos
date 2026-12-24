@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct FuyaoPhotosApp: App {
+    static let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Fuyao Photos"
     @State private var workspace = PhotoWorkspace()
 
     var body: some Scene {

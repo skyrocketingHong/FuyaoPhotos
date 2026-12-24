@@ -53,7 +53,7 @@ struct SettingsView: View {
     }
     private var version: String {
         let raw = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-        let marketing = raw.hasSuffix(".0") ? String(raw.dropLast(2)) : raw
+        let marketing = raw.replacingOccurrences(of: #"(?:\.0){1,2}$"#, with: "", options: .regularExpression)
         let build = Bundle.main.infoDictionary?["FuyaoBuildTrain"] as? String ?? ""
         return build.isEmpty ? marketing : "\(marketing) (\(build))"
     }
@@ -299,7 +299,7 @@ struct SettingsView: View {
     @ViewBuilder private var aboutSettings: some View {
         Section("settings.about.header") {
             VStack(alignment: .leading, spacing: 12) {
-                Text(verbatim: "Fuyao Photos \(version)").font(.headline)
+                Text(verbatim: "\(FuyaoPhotosApp.displayName) \(version)").font(.headline)
                 Text("about.features")
                 Text(String.localized("about.colors.credit") + "\n\n" + String.localized("settings.apple.notice"))
                     .font(.footnote).foregroundStyle(.secondary)

@@ -7,22 +7,12 @@ plugins {
     id("ing.fuyaoskyrocket.ui.apk") version "27.0.0"
 }
 
-val appMarketingVersion = Properties().apply {
-    rootProject.file("../shared/Version.xcconfig").inputStream().use { load(it) }
-}.getProperty("MARKETING_VERSION").also {
-    require(it.matches(Regex("""(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}"""))) {
-        "Invalid MARKETING_VERSION in shared/Version.xcconfig"
-    }
-}.removeSuffix(".0")
-val appBuildTrain = "1B"
-val appBuildSequenceOffset = 78
-val androidVersionBase = 272
-
+val sharedVersion = rootProject.layout.projectDirectory.file("../shared/Version.xcconfig")
 fuyaoApk {
-    marketingVersion.set(appMarketingVersion)
-    train.set(appBuildTrain)
-    codeBase.set(androidVersionBase)
-    sequenceOffset.set(appBuildSequenceOffset)
+    baselineFile.set(sharedVersion)
+    productVersion.set(Properties().apply {
+        sharedVersion.asFile.inputStream().use { load(it) }
+    }.getProperty("MARKETING_VERSION"))
 }
 
 val signing = Properties().apply {
@@ -46,10 +36,9 @@ android {
     defaultConfig {
         applicationId = "ing.fuyaoskyrocket.photoinfo"
         minSdk = 26
+        externalNativeBuild.cmake.arguments("-DCMAKE_BUILD_TYPE=RelWithDebInfo")
         targetSdk = 37
-        versionCode = "$androidVersionBase${"%03d".format(1)}".toInt()
-        versionName = "${appBuildTrain}1"
-        buildConfigField("String", "MARKETING_VERSION", "\"$appMarketingVersion\"")
+        buildConfigField("String", "MARKETING_VERSION", "\"${fuyaoApk.marketingVersion.get()}\"")
         manifestPlaceholders["appLabel"] = "Fuyao Photos"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -69,26 +58,6 @@ android {
         enableV2Signing = true
     }
     buildTypes {
-        debug {
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
-            manifestPlaceholders["appLabel"] = "Fuyao Photos Debug"
-            // Same isolated identity and signer, with the actual release optimizer for device checks.
-            if (providers.gradleProperty("fuyaoOptimizedPreview").orNull == "true") {
-                isDebuggable = false
-                isMinifyEnabled = true
-                isShrinkResources = true
-                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            }
-        }
-        create("debugUnsigned") {
-            initWith(getByName("debug"))
-            applicationIdSuffix = ".debug.unsigned"
-            versionNameSuffix = "-debug-unsigned"
-            signingConfig = null
-            manifestPlaceholders["appLabel"] = "Fuyao Photos Debug Unsigned"
-            matchingFallbacks += "debug"
-        }
         release {
             // Prefer the private key; otherwise provide an explicitly documented, locally signed Release.
             signingConfig = if (privateSigning) signingConfigs.getByName("privateRelease") else signingConfigs.getByName("debug")
@@ -96,11 +65,23 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        debug {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".beta"
+            manifestPlaceholders["appLabel"] = "Fuyao Photos Beta"
+        }
+        create("debugUnsigned") {
+            initWith(getByName("debug"))
+            signingConfig = null
+            applicationIdSuffix = ".beta.unsigned"
+            manifestPlaceholders["appLabel"] = "Fuyao Photos Beta Unsigned"
+            matchingFallbacks += "release"
+        }
         create("releaseUnsigned") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".unsigned"
-            versionNameSuffix = "-unsigned"
             signingConfig = null
+            applicationIdSuffix = ".unsigned"
             manifestPlaceholders["appLabel"] = "Fuyao Photos Release Unsigned"
             matchingFallbacks += "release"
         }
@@ -128,8 +109,6 @@ val androidDomRuntime = configurations.create("androidDomRuntime") {
 }
 
 dependencies {
-    debugImplementation("ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
-    add("debugUnsignedImplementation", "ing.fuyaoskyrocket.ui:diagnostics:27.0.0")
     implementation("ing.fuyaoskyrocket.ui:liquidglass:27.0.0")
     // Android's snapshot DOM on the host, using a JDK 17-compatible runtime.
     // This isolated test configuration is never packaged in the application.

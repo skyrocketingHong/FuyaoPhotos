@@ -8,7 +8,7 @@ struct SettingsSidebarAbout: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("settings.about.header").font(.headline).accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: "Fuyao Photos").fontWeight(.semibold)
+                Text(verbatim: FuyaoPhotosApp.displayName).fontWeight(.semibold)
                 Text(verbatim: version).foregroundStyle(.secondary)
             }
             Text("about.features").foregroundStyle(.secondary)

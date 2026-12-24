@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import argparse
 import fcntl
 import os
@@ -7,31 +6,55 @@ import re
 import tempfile
 from pathlib import Path
 
-
 APPLE_ROOT = Path(__file__).resolve().parent.parent
-PROJECT = APPLE_ROOT / "FuyaoPhotos.xcodeproj" / "project.pbxproj"
 VERSION = APPLE_ROOT.parent / "shared" / "Version.xcconfig"
 COUNTER = APPLE_ROOT / ".build-counter"
 LOCK = APPLE_ROOT / ".build" / "build-counter.lock"
 
 
-def single_project_value(pattern: str, source: str, name: str) -> str:
-    values = set(re.findall(pattern, source))
-    if len(values) != 1:
-        raise ValueError(f"Expected one shared {name} value; found {sorted(values)}")
-    return values.pop()
+def read_project_version():
+    config = VERSION.read_text(encoding="utf-8")
+
+    def field(name, pattern):
+        values = re.findall(rf"(?m)^{name}[ \t]*=[ \t]*(\S+)[ \t]*$", config)
+        if len(values) != 1 or not re.fullmatch(pattern, values[0]):
+            raise ValueError(f"Expected one valid {name} in {VERSION}")
+        return values[0]
+
+    version_pattern = r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}"
+    marketing = field("MARKETING_VERSION", version_pattern)
+    last = field("LAST_VERSION", version_pattern)
+    train = field("LAST_BUILD", r"[1-9][0-9]*[A-Z]+[1-9][0-9]*")
+    baseline = int(field("APPLE_LAST_COUNTER", r"[1-9][0-9]*"))
+    return baseline, marketing, last, train
 
 
-def read_project_version() -> tuple[int, str, str]:
-    source = PROJECT.read_text(encoding="utf-8")
-    baseline = int(single_project_value(r"\bCURRENT_PROJECT_VERSION = ([0-9]+);", source, "CURRENT_PROJECT_VERSION"))
-    marketing = single_project_value(
-        r"(?m)^MARKETING_VERSION[ \t]*=[ \t]*((?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2})$",
-        VERSION.read_text(encoding="utf-8"), "MARKETING_VERSION")
-    major, minor, _ = map(int, marketing.split("."))
-    if major != 27 or not 0 <= minor <= 25:
-        raise ValueError(f"No Build Train mapping for marketing version {marketing}")
-    return baseline, marketing, f"1{chr(ord('A') + minor)}"
+def build_number(last, current, anchor, batches, phase):
+    previous = tuple(map(int, last.split(".")))
+    target = tuple(map(int, current.split(".")))
+    generation, letters, serial = re.fullmatch(r"([0-9]+)([A-Z]+)([0-9]+)", anchor).groups()
+    r = int(serial)
+    n = r + max(0, batches - 1)
+    if phase == "beta":
+        if previous != target:
+            raise ValueError("Beta builds must retain the baseline product version")
+        return f"{generation}{letters}9{n}"
+    if phase != "release" or target < previous:
+        raise ValueError("Invalid build phase or product version rollback")
+    if target == previous:
+        return f"{generation}{letters}{n + 1}"
+    if target[0] != previous[0]:
+        if target[1:] != (0, 0):
+            raise ValueError("An annual upgrade resets both minor and patch")
+        return f"{int(generation) + 1}A{max(1, batches)}"
+    if target[1] != previous[1]:
+        if target[2]:
+            raise ValueError("A minor upgrade resets the patch")
+        stem = letters.rstrip("Z")
+        next_letter = stem[:-1] + chr(ord(stem[-1]) + 1) if stem else "A"
+        letters = next_letter + "A" * (len(letters) - len(stem))
+        return f"{generation}{letters}{max(1, batches)}"
+    return f"{generation}{letters}{max(r + 1, n)}"
 
 
 def read_counter(baseline: int) -> int:
@@ -83,7 +106,8 @@ def main() -> None:
     if args.receipt and not args.info_plist:
         parser.error("--receipt requires --info-plist")
 
-    baseline, marketing, prefix = read_project_version()
+    baseline, marketing, previous, anchor = read_project_version()
+    phase = os.environ.get("FUYAO_BUILD_PHASE", "release")
     template = None
     binary = False
     if args.info_plist:
@@ -106,15 +130,24 @@ def main() -> None:
             number = current
         else:
             number = current + 1
-            if not args.peek:
-                write_counter(number)
+        # A promotion must use the last beta batch, not consume another development number.
+        batches = number - baseline - int(phase == "release")
+        train = build_number(previous, marketing, anchor, batches, phase)
+        if template is not None:
+            is_beta = phase == "beta"
+            if template["CFBundleIdentifier"].endswith(".beta") != is_beta:
+                raise ValueError("Processed bundle identifier does not match FUYAO_BUILD_PHASE")
+            if template.get("CFBundleDisplayName", "").endswith(" Beta") != is_beta:
+                raise ValueError("Processed app name does not match FUYAO_BUILD_PHASE")
+        if number > current and not args.peek:
+            write_counter(number)
         if args.info_plist:
             # Xcode supplies all platform/permission keys; only stamp versions before CodeSign.
-            write_info_plist(args.info_plist, template, number, f"{prefix}{number}", marketing, binary)
+            write_info_plist(args.info_plist, template, number, train, marketing, binary)
         if args.receipt:
             args.receipt.parent.mkdir(parents=True, exist_ok=True)
-            args.receipt.write_text(f"{number} {prefix}{number} {marketing}\n", encoding="ascii")
-        print(number, f"{prefix}{number}", marketing)
+            args.receipt.write_text(f"{number} {train} {marketing}\n", encoding="ascii")
+        print(number, train, marketing)
 
 
 if __name__ == "__main__":

@@ -13,6 +13,8 @@ apple/scripts/build.sh so both outputs share one number.
 
 Direct Xcode builds reserve a number in the app target's build phase. This
 wrapper reserves it up front and passes it through without a second increment.
+Use FUYAO_BUILD_PHASE=beta or release with -configuration Release for promotion.
+Choose distinct -derivedDataPath directories for the two channels.
 USAGE
     exit 0
 fi
@@ -21,7 +23,7 @@ BUILD_ACTION=false
 for ARGUMENT in "$@"; do
     case "$ARGUMENT" in
         build|archive) BUILD_ACTION=true ;;
-        CURRENT_PROJECT_VERSION=*|FUYAO_BUILD_TRAIN=*|MARKETING_VERSION=*|FUYAO_RESERVED_BUILD_NUMBER=*)
+        FUYAO_BUILD_PHASE=*|CURRENT_PROJECT_VERSION=*|FUYAO_BUILD_TRAIN=*|MARKETING_VERSION=*|FUYAO_RESERVED_BUILD_NUMBER=*)
             printf 'Version build settings are supplied by this wrapper: %s\n' "$ARGUMENT" >&2
             exit 2
             ;;
@@ -39,8 +41,9 @@ if [[ "$SDK_VERSION" != 27.* ]]; then
     exit 2
 fi
 
+export FUYAO_BUILD_PHASE="${FUYAO_BUILD_PHASE:-release}"
 read -r BUILD_NUMBER BUILD_TRAIN MARKETING_VERSION < <(python3 scripts/reserve-build-number.py)
 printf 'Building Fuyao Photos %s (%s, build %s).\n' \
     "$MARKETING_VERSION" "$BUILD_TRAIN" "$BUILD_NUMBER"
-xcodebuild "$@" FUYAO_RESERVED_BUILD_NUMBER="$BUILD_NUMBER" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+xcodebuild "$@" FUYAO_BUILD_PHASE="$FUYAO_BUILD_PHASE" FUYAO_RESERVED_BUILD_NUMBER="$BUILD_NUMBER" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
     FUYAO_BUILD_TRAIN="$BUILD_TRAIN" MARKETING_VERSION="$MARKETING_VERSION"
