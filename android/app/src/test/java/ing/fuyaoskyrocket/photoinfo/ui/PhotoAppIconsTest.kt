@@ -10,7 +10,7 @@ class PhotoAppIconsTest {
     @Test
     fun launcherAliasesAreUniqueAndFullyQualified() {
         val aliases = PhotoLauncherAliases.all
-        assertEquals(4, aliases.size)
+        assertEquals(5, aliases.size)
         assertEquals(aliases.size, aliases.distinct().size)
         assertTrue(aliases.all { it.startsWith("ing.fuyaoskyrocket.photoinfo.Launcher") })
     }
@@ -22,8 +22,10 @@ class PhotoAppIconsTest {
             AppIconOption("tangerine", PhotoLauncherAliases.Tangerine, "Tangerine Shutter", 2),
             AppIconOption("obsidian", PhotoLauncherAliases.Obsidian, "Obsidian Camera", 3),
             AppIconOption("monet", PhotoLauncherAliases.Monet, "Dynamic Monet", 4),
+            AppIconOption("classic", PhotoLauncherAliases.Classic, "Classic", 5),
         )
+        assertEquals(PhotoLauncherAliases.all, options.map { it.aliasName })
         assertEquals(1, options.count { it.isDefault })
-        assertEquals(4, options.map { it.id }.distinct().size)
+        assertEquals(PhotoLauncherAliases.all.size, options.map { it.id }.distinct().size)
     }
 }

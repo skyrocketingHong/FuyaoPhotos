@@ -471,4 +471,6 @@
   <string name="app_icon_obsidian_summary">深钛黑哑光镜头与暖橙发光 EXIF 指示条</string>
   <string name="app_icon_monet_label">动态莫奈</string>
   <string name="app_icon_monet_summary">光圈镜环与信息条自动跟随系统壁纸配色</string>
+  <string name="app_icon_classic_label">经典</string>
+  <string name="app_icon_classic_summary">恢复上一版应用图标</string>
 </resources>

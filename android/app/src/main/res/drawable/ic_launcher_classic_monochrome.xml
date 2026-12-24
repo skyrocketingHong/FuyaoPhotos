@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 外镜头环 -->
+    <path
+        android:pathData="M54,29 A22,22 0 1,0 54,73 A22,22 0 1,0 54,29 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.4" />
+    <!-- 六叶光圈线 -->
+    <path
+        android:pathData="M54,29 L61.7,44.4 M73.05,40 L57.85,47.7 M73.05,62 L57.85,54.3 M54,73 L46.3,57.6 M34.95,62 L50.15,54.3 M34.95,40 L50.15,47.7"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.9"
+        android:strokeLineCap="round" />
+    <!-- 底部 EXIF 定位胶囊条 -->
+    <path
+        android:pathData="M 36.50,68.50 L 71.50,68.50 A 5.50,5.50 0 0 1 77.00,74.00 L 77.00,74.00 A 5.50,5.50 0 0 1 71.50,79.50 L 36.50,79.50 A 5.50,5.50 0 0 1 31.00,74.00 L 31.00,74.00 A 5.50,5.50 0 0 1 36.50,68.50 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

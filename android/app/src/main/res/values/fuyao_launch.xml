@@ -2,7 +2,8 @@
     <color name="fuyao_launch">#F8FAF8</color>
     <style name="Theme.Fuyao.Starting" parent="Theme.FuyaoUI.Starting">
         <item name="windowSplashScreenBackground">@color/fuyao_launch</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash_photos</item>
+        <item name="windowSplashScreenAnimationDuration">720</item>
         <item name="postSplashScreenTheme">@style/Theme.FuyaoPhotoInfo</item>
     </style>
 </resources>

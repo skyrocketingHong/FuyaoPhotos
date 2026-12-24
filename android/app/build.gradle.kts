@@ -10,6 +10,7 @@ plugins {
 val sharedVersion = rootProject.layout.projectDirectory.file("../shared/Version.xcconfig")
 fuyaoApk {
     baselineFile.set(sharedVersion)
+    betaBadgeCenterY.set(74.3f) // Align with the EXIF strip.
     productVersion.set(Properties().apply {
         sharedVersion.asFile.inputStream().use { load(it) }
     }.getProperty("MARKETING_VERSION"))

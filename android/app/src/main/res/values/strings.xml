@@ -471,4 +471,6 @@
   <string name="app_icon_obsidian_summary">Dark matte titanium aperture with glowing amber EXIF readout</string>
   <string name="app_icon_monet_label">Dynamic Monet</string>
   <string name="app_icon_monet_summary">Adapts lens barrel and EXIF bar colors to your wallpaper</string>
+  <string name="app_icon_classic_label">Classic</string>
+  <string name="app_icon_classic_summary">Original launcher artwork</string>
 </resources>
