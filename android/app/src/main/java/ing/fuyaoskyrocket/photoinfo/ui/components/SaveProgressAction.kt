@@ -1,6 +1,7 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
-import androidx.compose.animation.core.*
+import ing.fuyaoskyrocket.ui.motion.motionProgress
+import ing.fuyaoskyrocket.ui.motion.motionValue
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.photoinfo.R
 import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import ing.fuyaoskyrocket.photoinfo.domain.motion.ParticleMotion
-import ing.fuyaoskyrocket.photoinfo.domain.motion.PhotoMotionTokens
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
@@ -24,14 +24,8 @@ fun SavingSymbol(active: Boolean, modifier: Modifier = Modifier, completed: Int?
     val motion = LocalAppMotionEnabled.current
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val running = active && motion && lifecycle.isAtLeast(Lifecycle.State.STARTED)
-    val fraction = remember { Animatable(0f) }
-    LaunchedEffect(active, completed, total, motion) {
-        val target = ParticleMotion.progress(completed ?: 0, total)
-        if (!active || !motion || target < fraction.value) fraction.snapTo(target)
-        else fraction.animateTo(target, tween(PhotoMotionTokens.progressMillis, easing = LinearOutSlowInEasing))
-    }
-    val inset = animateFloatAsState(if (active && (motion || completed != null)) .58f else 1f,
-        if (motion) tween(PhotoMotionTokens.controlMillis) else snap(), label = "save symbol size")
+    val fraction = motionProgress(ParticleMotion.progress(completed ?: 0, total), running = running)
+    val inset = motionValue(if (active && (motion || completed != null)) .58f else 1f)
     val color = LocalContentColor.current
     Box(modifier.clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         if (showsIcon) {

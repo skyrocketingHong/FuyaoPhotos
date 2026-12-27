@@ -1,8 +1,7 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
+import ing.fuyaoskyrocket.ui.motion.motionValue
 import androidx.compose.material3.rememberSliderState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -49,10 +48,8 @@ internal fun CardStyleSlider(
     val atMinimum = value <= valueRange.start + span * 0.001f
     val atMaximum = value >= valueRange.endInclusive - span * 0.001f
     val motionEnabled = LocalAppMotionEnabled.current
-    val minScale by animateFloatAsState(if (atMinimum) 1.12f else 1f,
-        spring(stiffness = 900f), label = "slider min emphasis")
-    val maxScale by animateFloatAsState(if (atMaximum) 1.12f else 1f,
-        spring(stiffness = 900f), label = "slider max emphasis")
+    val minScale by motionValue(if (atMinimum) 1.12f else 1f)
+    val maxScale by motionValue(if (atMaximum) 1.12f else 1f)
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_minus), null,
             Modifier.size(20.dp).scale(if (motionEnabled) minScale else 1f),

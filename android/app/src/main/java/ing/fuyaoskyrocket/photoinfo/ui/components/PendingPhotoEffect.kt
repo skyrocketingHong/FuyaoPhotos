@@ -1,8 +1,6 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import ing.fuyaoskyrocket.ui.motion.motionValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -24,11 +22,10 @@ internal fun PendingPhotoEffect(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val motionEnabled = LocalAppMotionEnabled.current
-    val radius = animateDpAsState(if (active && motionEnabled) 7.dp else 0.dp, tween(180), label = "preview blur")
-    val light = animateFloatAsState(if (active) 1f else 0f, tween(180), label = "preview light")
+    val light = motionValue(if (active) 1f else 0f)
     val accent = MaterialTheme.colorScheme.primary
     Box(modifier) {
-        Box(Modifier.fillMaxSize().blur(if (motionEnabled) radius.value else 0.dp), content = content)
+        Box(Modifier.fillMaxSize().blur(if (motionEnabled) 7.dp * light.value else 0.dp), content = content)
         if (light.value > 0f) {
             Box(
                 Modifier.fillMaxSize().graphicsLayer { alpha = light.value }

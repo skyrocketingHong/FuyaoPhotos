@@ -1,16 +1,13 @@
 package ing.fuyaoskyrocket.photoinfo.ui
 
+import ing.fuyaoskyrocket.ui.component.DisclosureArrow
+import ing.fuyaoskyrocket.ui.component.DisclosureContent
+import ing.fuyaoskyrocket.ui.component.animateListRow
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.content.pm.PackageManager
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.clickable
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -44,12 +40,10 @@ import ing.fuyaoskyrocket.photoinfo.domain.lens.LensProfileFields
 import ing.fuyaoskyrocket.photoinfo.domain.lens.LensBindings
 import ing.fuyaoskyrocket.photoinfo.domain.metadata.MetadataFormatting
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.*
-import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import ing.fuyaoskyrocket.photoinfo.domain.motion.PhotoMotionTokens
 import ing.fuyaoskyrocket.ui.component.deleteRow
 import ing.fuyaoskyrocket.ui.component.deleteViewport
 import ing.fuyaoskyrocket.ui.component.rememberDeleteEffects
@@ -71,7 +65,6 @@ internal val ProfilesSaver = Saver<List<LensProfile>, ArrayList<String>>(
 fun LensProfilesScreen(initial:List<LensProfile>,exifModelHint:String="",editedFields:List<String>?,onEditConsumed:()->Unit,
     onEdit:(LensProfile, Boolean)->Unit,onBack:()->Unit,onSave:(List<LensProfile>)->Unit,
     nameTransition: @Composable (String) -> Modifier) {
-    val motionEnabled = LocalAppMotionEnabled.current
     var profiles by rememberSaveable(stateSaver=ProfilesSaver) { mutableStateOf(initial) }
     val exits = rememberDeleteEffects(profiles.map(LensProfile::id))
     val deletionTokens = remember { mutableMapOf<String, String>() }
@@ -218,11 +211,8 @@ fun LensProfilesScreen(initial:List<LensProfile>,exifModelHint:String="",editedF
             val expanded = model in expandedDevices
             item(key = "device-$model") {
                 val expandedLabel = stringResource(if (expanded) R.string.lens_group_expanded else R.string.lens_group_collapsed)
-                val rotation by animateFloatAsState(if (expanded) 90f else 0f,
-                    animationSpec = if (motionEnabled) tween(180) else snap(), label = "lensDisclosure")
                 FuyaoFormSection(title = if (groupIndex == 0) stringResource(R.string.saved_profiles) else null,
-                    modifier = if (motionEnabled && !exits.removing) Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null,
-                        placementSpec = tween(PhotoMotionTokens.containerMillis, easing = TabTravelEasing)) else Modifier,
+                    modifier = if (exits.removing) Modifier else animateListRow(fadeIn = false, fadeOut = false),
                     contentPadding = PaddingValues(horizontal = FuyaoSpacing.xs, vertical = FuyaoSpacing.small), verticalSpacing = 0.dp) {
                     Column {
                         if (groupIndex == 0 && duplicateBindings) Text(stringResource(R.string.duplicate_lens_binding),
@@ -235,11 +225,9 @@ fun LensProfilesScreen(initial:List<LensProfile>,exifModelHint:String="",editedF
                             overlineContent = if (group.isCurrent) { { Text(stringResource(R.string.lens_group_current)) } } else null,
                             supportingContent = { Text(if (lenses.size == 1) stringResource(R.string.lens_group_one)
                                 else stringResource(R.string.lens_group_count, lenses.size)) },
-                            trailingContent = { Icon(painterResource(R.drawable.ic_chevron), null, Modifier.rotate(rotation)) })
-                        AnimatedVisibility(expanded,
-                            enter = fadeIn(tween(PhotoMotionTokens.reducedFadeMillis, if (motionEnabled) 120 else 0)),
-                            exit = fadeOut(tween(if (motionEnabled) 90 else PhotoMotionTokens.reducedFadeMillis))) {
-                            Column(if (expanded) Modifier else Modifier.inactiveTransitionContent()) {
+                            trailingContent = { DisclosureArrow(expanded) })
+                        DisclosureContent(expanded) {
+                            Column {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(FuyaoSpacing.small)) {
                                 if (LensProfile.normalize(group.device) != model) Text(lenses.first().exifModel,

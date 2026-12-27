@@ -9,7 +9,6 @@ import ing.fuyaoskyrocket.ui.component.FuyaoIcon
 import ing.fuyaoskyrocket.ui.component.FuyaoIconButton as LibraryIconButton
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -29,11 +28,6 @@ object FuyaoSpacing {
 object FuyaoLayout {
     val appBar=48.dp;val appBarIcon=28.dp;val readable=840.dp;val editor=1040.dp;val inspector=360.dp
 }
-object FuyaoMotion {
-    const val resetMillis=200
-    val standard=CubicBezierEasing(.2f,0f,0f,1f)
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FuyaoScaffold(title:String,modifier:Modifier=Modifier,onBack:(()->Unit)?=null,

@@ -5,14 +5,13 @@ import ing.fuyaoskyrocket.ui.Destination as UiDestination
 import ing.fuyaoskyrocket.ui.LocalDockHeight
 import ing.fuyaoskyrocket.ui.GlassBar
 import ing.fuyaoskyrocket.ui.LocalAppearance
-import androidx.compose.animation.togetherWith
 import androidx.navigation.NavBackStackEntry
 import ing.fuyaoskyrocket.ui.Appearance
 import ing.fuyaoskyrocket.ui.app.SettingsPages
 import ing.fuyaoskyrocket.ui.app.FuyaoNavHost
 import ing.fuyaoskyrocket.ui.app.fuyaoPage
 import ing.fuyaoskyrocket.photoinfo.ui.theme.photoThemes
-import ing.fuyaoskyrocket.ui.app.LocalTabAnimation
+import ing.fuyaoskyrocket.ui.app.rememberTabSelection
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
@@ -26,17 +25,13 @@ import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.SharedTransitionLayout
 import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
-import ing.fuyaoskyrocket.photoinfo.ui.components.FullscreenPhotoBounds
-import ing.fuyaoskyrocket.photoinfo.ui.components.fullscreenPageEnter
-import ing.fuyaoskyrocket.photoinfo.ui.components.fullscreenPageExit
-import ing.fuyaoskyrocket.photoinfo.ui.components.ExportSheetAnchor
-import ing.fuyaoskyrocket.photoinfo.ui.components.exportSheetAnchor
-import ing.fuyaoskyrocket.photoinfo.ui.components.rememberExportSheetMotion
-import ing.fuyaoskyrocket.photoinfo.ui.components.LensNameBounds
-import ing.fuyaoskyrocket.photoinfo.ui.components.lensNamePageEnter
-import ing.fuyaoskyrocket.photoinfo.ui.components.lensNamePageExit
+import ing.fuyaoskyrocket.ui.activeWhile
+import ing.fuyaoskyrocket.ui.motion.SheetAnchor
+import ing.fuyaoskyrocket.ui.motion.sheetAnchor
+import ing.fuyaoskyrocket.ui.motion.rememberAnchoredSheetMotion
+import ing.fuyaoskyrocket.ui.motion.mediaAnchor
+import ing.fuyaoskyrocket.ui.motion.mediaEnter
 import ing.fuyaoskyrocket.photoinfo.ui.components.PhotoDissolveHost
 import ing.fuyaoskyrocket.photoinfo.ui.components.rememberPhotoDissolveController
 import ing.fuyaoskyrocket.photoinfo.ui.components.PhotoReassemblyTarget
@@ -80,7 +75,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import ing.fuyaoskyrocket.photoinfo.platform.PreviewDynamicRange
@@ -100,8 +94,6 @@ import ing.fuyaoskyrocket.photoinfo.data.export.PhotoExporter
 import ing.fuyaoskyrocket.photoinfo.domain.model.ExportOptions
 import ing.fuyaoskyrocket.photoinfo.ui.components.ExportOptionsControls
 import ing.fuyaoskyrocket.photoinfo.ui.components.ExportOptionsSaver
-import ing.fuyaoskyrocket.photoinfo.ui.components.ExportRowStructure
-import ing.fuyaoskyrocket.photoinfo.ui.components.animateExportRow
 import ing.fuyaoskyrocket.photoinfo.domain.model.ExportFormat
 import ing.fuyaoskyrocket.photoinfo.presentation.EditorViewModel
 import ing.fuyaoskyrocket.photoinfo.presentation.MetadataViewModel
@@ -118,14 +110,6 @@ private enum class PhotoPage { MAP, EDITOR, METADATA, COLORS, SETTINGS, LENSES, 
 
 private data class FullscreenOrigin(val photoId: String, val original: Boolean, val windowSize: IntSize)
 private data class LensNameOrigin(val profileId: String, val windowSize: IntSize)
-
-private fun isFullscreenNavigation(from: String?, to: String?): Boolean =
-    (from == WorkspaceRoute && to == PhotoPage.PREVIEW.name) ||
-        (from == PhotoPage.PREVIEW.name && to == WorkspaceRoute)
-
-private fun isLensEditNavigation(from: String?, to: String?): Boolean =
-    (from == PhotoPage.LENSES.name && to == PhotoPage.LENS_EDIT.name) ||
-        (from == PhotoPage.LENS_EDIT.name && to == PhotoPage.LENSES.name)
 
 private data class PhotoTab(val page: PhotoPage, @StringRes val label: Int, @DrawableRes val icon: Int)
 private val topLevelTabs = listOf(
@@ -212,14 +196,13 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
     val pager = remember {
         PagerState(currentPage = topLevelPages.indexOfFirst { it.name == selectedPage }.coerceAtLeast(0)) { topLevelPages.size }
     }
-    val tabMotion = LocalTabAnimation.current
-    val tabScope = rememberCoroutineScope()
+    val moveToTab = rememberTabSelection(pager)
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var showExport by rememberSaveable { mutableStateOf(false) }
     var showExportBlocked by rememberSaveable { mutableStateOf(false) }
     var saveButtonCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    var saveSheetAnchor by remember { mutableStateOf<ExportSheetAnchor?>(null) }
+    var saveSheetAnchor by remember { mutableStateOf<SheetAnchor?>(null) }
     var saveSheetGeneration by remember { mutableIntStateOf(0) }
     fun dismissExportSheet() {
         showExport = false
@@ -276,10 +259,7 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
         val next = topLevelPages.indexOf(page)
         if (next < 0 || navigation.currentBackStackEntry?.destination?.route != WorkspaceRoute) return
         dust.clear()
-        tabScope.launch {
-            if (motion) pager.animateScrollToPage(next, animationSpec = tabMotion.spec)
-            else pager.scrollToPage(next)
-        }
+        moveToTab(next)
     }
     var editingLens by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var editedLens by rememberSaveable { mutableStateOf<List<String>?>(null) }
@@ -469,8 +449,7 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
     val canShareFit = motion && windowLayout != null && separatingFold == null &&
         !imeVisible && !state.rendering && !editingPhotoText
     val usePhotoTransition = canShareFit && origin != null && fullscreenOrigin == origin && fullscreenFit
-    SharedTransitionLayout {
-    val photoSharing = this
+    val mediaTransition = mediaEnter()
     val available = !state.exporting && !state.closing && !metadataEdits.busy
     val items = topLevelTabs.map { tab ->
         UiDestination(tab.page.name, stringResource(tab.label), ImageVector.vectorResource(tab.icon), available)
@@ -495,10 +474,10 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
     }
     FuyaoNavHost(navigation, WorkspaceRoute, transition = { from, to ->
         when {
-            motion && isFullscreenNavigation(from.destination.route, to.destination.route) ->
-                fullscreenPageEnter(usePhotoTransition) togetherWith fullscreenPageExit(usePhotoTransition)
-            useLensNameTransition && isLensEditNavigation(from.destination.route, to.destination.route) ->
-                lensNamePageEnter() togetherWith lensNamePageExit()
+            usePhotoTransition && from.destination.route == WorkspaceRoute &&
+                to.destination.route == PhotoPage.PREVIEW.name -> mediaTransition
+            useLensNameTransition && from.destination.route == PhotoPage.LENSES.name &&
+                to.destination.route == PhotoPage.LENS_EDIT.name -> mediaTransition
             else -> null
         }
     }) {
@@ -508,7 +487,6 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
             preferences(entry, SettingsCategory.entries.firstOrNull { it.name == name } ?: SettingsCategory.CARDS)
         }
         fuyaoPage(WorkspaceRoute) { entry ->
-            val editorVisibility = this
             val dirty = cardChanges || metadataState.photos.any { metadataEdits.hasChanges(it.id) }
             val rootBackEnabled = !settingsDetail &&
                 (state.photos.isNotEmpty() || state.importing || dirty) && !state.closing &&
@@ -569,14 +547,14 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
                                     modifier = Modifier.onGloballyPositioned { saveButtonCoordinates = it }) {
                                     if (exportNotice != null) showExportBlocked = true
                                     else if (!showExport) {
-                                        saveSheetAnchor = if (imeVisible) null else saveButtonCoordinates?.exportSheetAnchor()
+                                        saveSheetAnchor = if (imeVisible) null else saveButtonCoordinates?.sheetAnchor()
                                         saveSheetGeneration++
                                         showExport = true
                                     }
                                 }
                             }
                             // The underlying editor keeps its measured space as the shared picture passes the hidden navigation.
-                            val editorFrame = if (editorBehindPreview) Modifier.inactiveTransitionContent() else Modifier
+                            val editorFrame = Modifier.activeWhile(!editorBehindPreview)
                             FuyaoScaffold(title = stringResource(R.string.photo_cards_title), modifier = editorFrame,
                                 showTopBar = state.photos.isEmpty(),
                                 snackbarHost={ SnackbarHost(snackbar, Modifier.padding(bottom = LocalBottomNavigationInset.current)
@@ -601,11 +579,8 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
                                     } else {
                                         PhotoWorkspaceCanvas(state.original ?: state.preview, padding) {
                                         val photoId = state.photos.getOrNull(state.photoIndex)?.id
-                                        val photoTransition = if (canShareFit && photoId != null) with(photoSharing) {
-                                            Modifier.sharedElement(
-                                                rememberSharedContentState("fullscreen-photo-$photoId-$original"), editorVisibility,
-                                                boundsTransform = FullscreenPhotoBounds,
-                                            )
+                                        val photoTransition = if (canShareFit && photoId != null) {
+                                            Modifier.mediaAnchor(FullscreenOrigin(photoId, original, windowSize))
                                         } else Modifier
                                         EditorWorkspace(
                                             preview = { modifier, bottomSafe ->
@@ -665,7 +640,6 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
             }
         }
         fuyaoPage(PhotoPage.LENSES.name) {
-            val lensListVisibility = this
             LensProfilesScreen(state.settings.lenses, state.sourceModel, editedLens,
                 onEditConsumed = { editedLens = null },
                 onEdit = { profile, nameVisible ->
@@ -683,19 +657,16 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
                     }
                 },
                 nameTransition = { profileId ->
-                    if (canShareLensName) with(photoSharing) {
-                        Modifier.sharedElement(rememberSharedContentState(LensNameOrigin(profileId, windowSize)),
-                            lensListVisibility, boundsTransform = LensNameBounds)
+                    if (canShareLensName) {
+                        Modifier.mediaAnchor(LensNameOrigin(profileId, windowSize))
                     } else Modifier
                 })
         }
         fuyaoPage(PhotoPage.LENS_EDIT.name) {
-            val lensEditorVisibility = this
             editingLens?.let { fields ->
                 val lens = lensFromFields(fields)
-                val nameTransition = if (useLensNameTransition && lensNameOrigin?.profileId == lens.id) with(photoSharing) {
-                    Modifier.sharedElement(rememberSharedContentState(LensNameOrigin(lens.id, windowSize)),
-                        lensEditorVisibility, boundsTransform = LensNameBounds)
+                val nameTransition = if (useLensNameTransition && lensNameOrigin?.profileId == lens.id) {
+                    Modifier.mediaAnchor(LensNameOrigin(lens.id, windowSize))
                 } else Modifier
                 LensEditScreen(lens, nameTransition = nameTransition, currentExifModel = state.sourceModel,
                     onBack = { returnFrom(PhotoPage.LENS_EDIT) },
@@ -703,7 +674,6 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
             }
         }
         fuyaoPage(PhotoPage.PREVIEW.name) {
-            val previewVisibility = this
             if (inPreview) SideEffect { restoreFullscreenFocus = true }
             val bitmap = if (original) state.original else state.preview
             val photoId=state.photos.getOrNull(state.photoIndex)?.id
@@ -716,18 +686,14 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
                     publishFullResolution = transition.currentState == EnterExitState.Visible && !transition.isRunning,
                     onFitChanged = { fullscreenFit = it },
                     photoTransition = { fit ->
-                        if (fit && usePhotoTransition) with(photoSharing) {
-                            Modifier.sharedElement(
-                                rememberSharedContentState("fullscreen-photo-$photoId-$original"), previewVisibility,
-                                boundsTransform = FullscreenPhotoBounds,
-                            )
+                        if (fit && usePhotoTransition) {
+                            Modifier.mediaAnchor(FullscreenOrigin(photoId, original, windowSize))
                         } else Modifier
                     },
                     onDismiss = ::returnFromFullscreen,
                 )
             } else LaunchedEffect(state.busy) { if (!state.busy) returnFromFullscreen() }
         }
-    }
     }
     }
     }
@@ -843,7 +809,7 @@ fun EditorScreen(vm: EditorViewModel = viewModel(), glassBar: GlassBar? = null,
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExportDialog(width: Int, height: Int, count: Int, jpegRequired: Boolean, hasMotion: Boolean, hasPortrait: Boolean, avifRequired: Boolean, defaults: ExportOptions,
-    anchor: ExportSheetAnchor?, onDismiss: () -> Unit, onExport: (ExportOptions) -> Boolean) {
+    anchor: SheetAnchor?, onDismiss: () -> Unit, onExport: (ExportOptions) -> Boolean) {
     var options by rememberSaveable(stateSaver=ExportOptionsSaver) {
         val supported = if ((Build.VERSION.SDK_INT < 28 && defaults.format == ExportFormat.HEIC) ||
             (Build.VERSION.SDK_INT < 34 && defaults.format == ExportFormat.AVIF) ||
@@ -863,8 +829,7 @@ private fun ExportDialog(width: Int, height: Int, count: Int, jpegRequired: Bool
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val scope = rememberCoroutineScope()
     var closing by remember { mutableStateOf(false) }
-    val motionEnabled = LocalAppMotionEnabled.current
-    val motion = rememberExportSheetMotion(anchor.takeIf { motionEnabled }, sheetState)
+    val motion = rememberAnchoredSheetMotion(anchor, sheetState)
     fun closeSheet() {
         scope.launch {
             try { sheetState.hide() }
@@ -878,13 +843,12 @@ private fun ExportDialog(width: Int, height: Int, count: Int, jpegRequired: Bool
         sheetGesturesEnabled = !closing,
         contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal) },
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !closing, shouldDismissOnClickOutside = !closing),
-        dragHandle = { BottomSheetDefaults.DragHandle(Modifier.graphicsLayer { alpha = motion.contentAlpha }) },
+        dragHandle = { BottomSheetDefaults.DragHandle(motion.content) },
     ) {
         FuyaoSheetViewport(stringResource(R.string.save_options), FuyaoSpacing.content) { padding ->
             val scroll = rememberScrollState()
-            val row = Modifier.animateExportRow(ExportRowStructure(options))
-            Column(Modifier.fillMaxWidth().then(if (closing) Modifier.inactiveTransitionContent() else Modifier)
-                .graphicsLayer { alpha = motion.contentAlpha }
+            Column(Modifier.fillMaxWidth().activeWhile(!closing)
+                .then(motion.content)
                 .FuyaoScrollEdge(padding.calculateTopPadding(), scroll)
                 .verticalScroll(scroll, overscrollEffect = null).padding(padding).padding(horizontal = FuyaoSpacing.content),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -892,11 +856,11 @@ private fun ExportDialog(width: Int, height: Int, count: Int, jpegRequired: Bool
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ExportOptionsControls(options, { if (!closing) options = it }, jpegRequired, hasMotion, hasPortrait,
                     showLiveOption = hasMotion, showPortraitOption = hasPortrait, avifRequired = avifRequired)
-                Text(stringResource(R.string.export_temporary_hint),row,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.export_temporary_hint),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(if (options.separateLivePhoto && hasMotion) R.string.package_destination_hint else R.string.gallery_destination_hint),
-                    row,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 if(avifRequired)Text(stringResource(R.string.avif_precision_required),style=MaterialTheme.typography.bodySmall,
-                    modifier=row,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    color=MaterialTheme.colorScheme.onSurfaceVariant)
                 val compatible=(!hasPortrait || options.format==(if(options.applePortrait)ExportFormat.HEIC else ExportFormat.JPEG)) &&
                     (!hasMotion || options.format==ExportFormat.JPEG || options.format==ExportFormat.HEIC) &&
                     (!avifRequired || options.format==ExportFormat.AVIF || options.format==ExportFormat.HEIC) &&
@@ -909,7 +873,7 @@ private fun ExportDialog(width: Int, height: Int, count: Int, jpegRequired: Bool
                         val pickerTakesOver = onExport(options.sanitized(jpegRequired))
                         if (!pickerTakesOver) closeSheet()
                     }
-                }, modifier = row.fillMaxWidth()) {
+                }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (options.separateLivePhoto && hasMotion) stringResource(R.string.package_export_action)
                         else if(count>1)stringResource(R.string.batch_export,count) else stringResource(R.string.export))
                 }
@@ -918,7 +882,7 @@ private fun ExportDialog(width: Int, height: Int, count: Int, jpegRequired: Bool
                         closing = true
                         closeSheet()
                     }
-                }, modifier = row.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
                 Spacer(Modifier.height(16.dp))
             }
         }

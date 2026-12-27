@@ -1,12 +1,10 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
+import ing.fuyaoskyrocket.ui.motion.runControlMotion
 import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 
 import android.graphics.Bitmap
 import android.graphics.RectF
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,7 +36,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import ing.fuyaoskyrocket.photoinfo.R
 import ing.fuyaoskyrocket.photoinfo.domain.layout.CardBox
-import ing.fuyaoskyrocket.photoinfo.domain.motion.PhotoMotionTokens
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -162,8 +159,7 @@ private fun rememberAnimatedRects(
             animated = targets
             return@LaunchedEffect
         }
-        val progress = Animatable(0f)
-        progress.animateTo(1f, tween(durationMillis = PhotoMotionTokens.controlMillis, easing = CubicBezierEasing(.2f, 0f, 0f, 1f))) {
+        runControlMotion(motionEnabled) { value ->
             animated = targets.mapIndexed { index, target ->
                 val start = from.getOrNull(index) ?: target
                 RectF(

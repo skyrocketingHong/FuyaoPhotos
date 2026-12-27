@@ -8,14 +8,20 @@ This document records the upstream visual implementations, cross-platform photo-
 
 | Feature | Implementation and source |
 | --- | --- |
-| Android departure dust | Photo replacement and lens-row deletion use the original `thanos_vertex.glsl` and `thanos_fragment.glsl` from [Nagram](https://github.com/NextAlone/Nagram/tree/b8db62a65e1e4dee34d92bff412548ef628ddb06), hosted via a TextureView/EGL bridge ported from `ThanosEffect.java`. GPU transform feedback updates particle UV, position, velocity, and lifetime across two 28-byte buffers while keeping the original equations, density scaling, random lifetime, and photo-mode parameters. |
+| Android departure dust | Photo replacement uses the original `thanos_vertex.glsl` and `thanos_fragment.glsl` from [Nagram](https://github.com/NextAlone/Nagram/tree/b8db62a65e1e4dee34d92bff412548ef628ddb06), hosted via a TextureView/EGL bridge ported from `ThanosEffect.java`. GPU transform feedback updates particle UV, position, velocity, and lifetime across two 28-byte buffers while keeping the original equations, density scaling, random lifetime, and photo-mode parameters. |
 | Apple departure dust | Photo replacement and lens-row deletion use the original `DustEffectShaders.metal`, `loki.metal`, and `loki_header.metal` from [Nagram-iOS](https://github.com/NextAlone/Nagram-iOS/tree/5b72e0fb7dcbc762568f567c823485e42d32e4d7) inside a shared iOS/iPadOS/macOS `MTKView` host that replaces Telegram's MetalEngine bridge. Compute and instanced-quad shaders stay untouched, with exact thread dispatch to avoid out-of-bounds initialization. |
 | Photo close reassembly | A separate Fuyao implementation scatters the visible photo and reassembles it into a live capture of the native import card (OpenGL ES 3 instanced quads on Android; separate Metal quad pipeline on Apple). These analytic shaders never replace or modify the pinned upstream dust shaders. |
-| Android liquid tabs | Built directly on Kyant Backdrop 1.0.6 and Shapes 1.2.0 with component ports from the official [AndroidLiquidGlass catalog](https://github.com/Kyant0/AndroidLiquidGlass/tree/1.0.6/catalog/src/main/java/com/kyant/backdrop/catalog) for lens refraction, blur, and combined backdrop rendering. |
-| MD3 blur and themes | The native Material 3 bar shares the same Backdrop blur independently of the liquid-tab toggle. Material Color Utilities 5.0.1 generates HCT color roles across a dedicated theme settings group (appearance, wallpaper/custom seed, palette, specification, contrast, pure black, bar material, and back transition). |
-| Settings and back transitions | Measured container transforms follow FlClash's [OpenContainer](https://github.com/chen08209/FlClash/blob/4b59eca853778d4e7be3de26589252889c899bc5/lib/widgets/open_container.dart); theme and material controls draw from [IntentX](https://github.com/wxxsfxyzm/IntentX/tree/5870f2f849c4b17518444518f9bc8a8f7e2972e7) and [AppMarket](https://github.com/YXBwbWFya2V0/AppMarket/tree/af34ee9c3b3c8794b27536ae680f4dc3f335f9a9). Gesture progress and cancellation stay inside Navigation Compose with no private `ApplicationInfo` reflection. |
+| Android liquid tabs | FuyaoUI integrates Kyant Backdrop 1.0.6 and Shapes 1.2.0 with component ports from the official [AndroidLiquidGlass catalog](https://github.com/Kyant0/AndroidLiquidGlass/tree/1.0.6/catalog/src/main/java/com/kyant/backdrop/catalog) for lens refraction, blur, and combined backdrop rendering. |
+| MD3 blur and themes | FuyaoUI manages themes, colors and dock materials. The Material 3 bar and liquid tabs share Backdrop, with an independent blur setting. |
+| Android settings and back navigation | [FuyaoUI](https://github.com/skyrocketingHong/FuyaoUI) uses `FuyaoNavHost`, `fuyaoPage` and `SettingsPages` to put Photos categories and shared settings on the same stack. In supported themes the tapped label moves into the child toolbar. Switching categories in place in a two-pane layout adds no entry. The detail pane uses `UnlinkedTitle` to avoid duplicate anchors. |
 
 Telegram Desktop's Qt particle renderer (`d8594c011756265de4385408540bd9f7c787a003`) remains a reference. Both Apple platforms share the dust renderer and the separate Fuyao close renderer; the earlier coarse Canvas particle approximation and guessed color-space matching have been removed.
+
+## Android interaction motion
+
+Photos supplies visible anchors for full-screen photos and lens names. FuyaoUI pairs them on entry and uses the selected back effect on return. Canceling a gesture preserves the current page, list position and draft. For unsaved lens edits, only a completed back gesture opens the discard prompt.
+
+Secondary panels, expanding settings, row movement, lens removal, the export sheet and save progress use FuyaoUI. Departing controls stop accepting input. With motion disabled, save counts remain visible and replacing or closing a photo skips particle effects.
 
 ## Photo and State Boundaries
 
@@ -55,7 +61,7 @@ Both platforms share the same deterministic contract:
 
 ## Shared Parameters, Testing, and Licenses
 
-- `shared/motion/tokens.json` and `scripts/generate-motion-tokens.py` define shared control timing, snapshot limits, and the Fuyao reassembly contract; both platform build scripts verify generated Kotlin/Swift constants.
+- `shared/motion/tokens.json` and `scripts/generate-motion-tokens.py` define snapshot limits, reassembly parameters and Apple control timings. Both build scripts verify generated Kotlin and Swift constants. FuyaoUI owns Android control and navigation timings.
 - **Automated coverage**:
   - Source-hash tests verify the unmodified upstream dust shaders.
   - Reassembly tests check `reassembly-progress.json` reference samples plus dense assertions for monotonic travel, bounded scatter, acceleration, settle speed, stationary terminal phase, grid limits, stale requests, and deadlines.

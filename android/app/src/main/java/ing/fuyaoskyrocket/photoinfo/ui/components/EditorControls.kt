@@ -1,8 +1,7 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
 import ing.fuyaoskyrocket.ui.component.FuyaoFormField
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
+import ing.fuyaoskyrocket.ui.motion.MotionPanel
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -28,13 +27,11 @@ import ing.fuyaoskyrocket.photoinfo.domain.layout.EditorWorkspacePolicy
 import ing.fuyaoskyrocket.photoinfo.domain.model.CardStyle
 import ing.fuyaoskyrocket.photoinfo.domain.model.FieldId
 import ing.fuyaoskyrocket.photoinfo.domain.metadata.MetadataFormatting
-import ing.fuyaoskyrocket.photoinfo.domain.motion.PhotoMotionTokens
 import ing.fuyaoskyrocket.photoinfo.presentation.EditorState
 import ing.fuyaoskyrocket.photoinfo.presentation.LocationStatus
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.FuyaoSpacing
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.FuyaoPrimaryTabs
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.FuyaoTabPanel
-import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import kotlin.math.roundToInt
 
 @Composable
@@ -209,7 +206,6 @@ private fun EditorInspector(
     editingActive: Boolean,
     modifier: Modifier,
 ) {
-    val transitionMillis = if (LocalAppMotionEnabled.current) PhotoMotionTokens.controlMillis else 0
     BoxWithConstraints(modifier) {
         val tight = maxHeight < 200.dp
         val controlHeight = if (tight) 56.dp else 72.dp
@@ -270,8 +266,8 @@ private fun EditorInspector(
                 FuyaoTabPanel(tab, Modifier.fillMaxSize()) { shownTab, active ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (shownTab == 0) fieldContent()
-                else Crossfade(targetState = styleIndex, animationSpec = tween(transitionMillis), label = "editor style") { selectedIndex ->
-                val current = active && selectedIndex == styleIndex && tab == 1
+                else MotionPanel(styleIndex) { selectedIndex, selected ->
+                val current = active && selected && tab == 1
                 Box(Modifier.fillMaxSize().semantics { if (!current) hideFromAccessibility() }, contentAlignment = Alignment.Center) {
                 if (selectedIndex == StyleSetting.entries.size) {
                     FontControl(state, { if (current) onImportFont() }, enabled = !state.busy && current)
@@ -290,8 +286,7 @@ private fun EditorInspector(
             }
             if (showHint) {
                 Spacer(Modifier.height(8.dp))
-                Crossfade(targetState = hint, animationSpec = tween(transitionMillis), label = "editor hint",
-                    modifier = Modifier.fillMaxWidth().height(hintHeight)) { shownHint ->
+                MotionPanel(hint, Modifier.fillMaxWidth().height(hintHeight)) { shownHint, _ ->
                     val hintText = stringResource(shownHint)
                     Text(hintText, Modifier.semantics { if (shownHint != hint) hideFromAccessibility() },
                         style = MaterialTheme.typography.bodySmall,

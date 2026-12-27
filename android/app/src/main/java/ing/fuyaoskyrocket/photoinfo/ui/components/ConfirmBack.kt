@@ -1,18 +1,16 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
-import androidx.activity.compose.PredictiveBackHandler
+import ing.fuyaoskyrocket.ui.component.FuyaoBackHandler
+import ing.fuyaoskyrocket.ui.component.FuyaoConfirmDialog
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ing.fuyaoskyrocket.photoinfo.R
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.collect
 
 /** Toolbar and committed back gestures share one confirmation; cancellation changes nothing. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -26,13 +24,29 @@ fun rememberConfirmedBack(onConfirmed: () -> Unit, enabled: Boolean = true, hasC
     val currentChanges by rememberUpdatedState(hasChanges)
     LaunchedEffect(hasChanges) { if (!hasChanges) show = false }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
-    PredictiveBackHandler(enabled = enabled && (hasChanges || handleCleanBack) && !show && !WindowInsets.isImeVisible && lifecycle == Lifecycle.State.RESUMED) { events ->
-        try { events.collect { }; if (currentEnabled) { if (currentChanges) show = true else currentConfirm() } }
-        catch (_: CancellationException) { /* Stay on the same destination and retain all edits. */ }
+    val requestBack: () -> Unit = {
+        if (currentEnabled && !show) {
+            if (currentChanges) show = true else currentConfirm()
+        }
     }
-    if (show) AlertDialog(onDismissRequest = { show = false },
-        title = { Text(stringResource(title)) }, text = { Text(stringResource(message)) },
-        confirmButton = { TextButton(onClick = { if (show) { show = false; currentConfirm() } }) { Text(stringResource(confirmLabel)) } },
-        dismissButton = { TextButton(onClick = { show = false }) { Text(stringResource(R.string.continue_editing)) } })
-    return { if (enabled) { if (currentChanges) show = true else currentConfirm() } }
+    FuyaoBackHandler(
+        enabled = enabled && (hasChanges || handleCleanBack) && !show &&
+            !WindowInsets.isImeVisible && lifecycle == Lifecycle.State.RESUMED,
+        onBack = requestBack,
+    )
+    FuyaoConfirmDialog(
+        visible = show && hasChanges,
+        title = stringResource(title),
+        message = stringResource(message),
+        accept = stringResource(confirmLabel),
+        cancel = stringResource(R.string.continue_editing),
+        onAccept = {
+            if (show) {
+                show = false
+                if (currentEnabled && currentChanges) currentConfirm()
+            }
+        },
+        onDismiss = { show = false },
+    )
+    return requestBack
 }

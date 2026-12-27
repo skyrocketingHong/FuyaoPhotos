@@ -19,7 +19,7 @@ import ing.fuyaoskyrocket.photoinfo.R
 import ing.fuyaoskyrocket.photoinfo.presentation.EditorState
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.DevelopVeil
 import ing.fuyaoskyrocket.photoinfo.platform.MotionClipSource
-import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
+import ing.fuyaoskyrocket.ui.app.rememberTabSelection
 import kotlinx.coroutines.launch
 
 @Composable
@@ -38,7 +38,6 @@ fun EditorPreviewPane(state:EditorState,onSelectPhoto:(Int)->Unit,original:Boole
     val keyboard=LocalSoftwareKeyboardController.current
     val selectedIndex by rememberUpdatedState(state.photoIndex)
     val scope=rememberCoroutineScope()
-    val motionEnabled = LocalAppMotionEnabled.current
     val previous=stringResource(R.string.previous_photo)
     val next=stringResource(R.string.next_photo)
     val position=stringResource(R.string.photo_position,state.photoIndex+1,state.photos.size)
@@ -46,14 +45,12 @@ fun EditorPreviewPane(state:EditorState,onSelectPhoto:(Int)->Unit,original:Boole
     PhotoPreviewStage(modifier, expanded = bottomSafe, media = {
             Box(Modifier.matchParentSize()) {
                 val pager=rememberPagerState(initialPage=state.photoIndex) { state.photos.size }
+                val moveToPhoto = rememberTabSelection(pager)
                 fun move(delta: Int) {
                     playing = false
                     focus.clearFocus(force = true)
                     keyboard?.hide()
-                    scope.launch {
-                        val page = (pager.currentPage + delta).coerceIn(0, state.photos.lastIndex)
-                        if (motionEnabled) pager.animateScrollToPage(page) else pager.scrollToPage(page)
-                    }
+                    moveToPhoto(pager.currentPage + delta)
                 }
                 LaunchedEffect(pager.isScrollInProgress) { if(pager.isScrollInProgress)playing=false }
                 LaunchedEffect(pager) {

@@ -4,7 +4,7 @@ import com.android.build.api.variant.BuildConfigField
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("ing.fuyaoskyrocket.ui.apk") version "27.2.0"
+    id("ing.fuyaoskyrocket.ui.apk") version "27.2.1"
 }
 
 val sharedVersion = rootProject.layout.projectDirectory.file("../shared/Version.xcconfig")
@@ -95,8 +95,8 @@ val androidDomRuntime = configurations.create("androidDomRuntime") {
 }
 
 dependencies {
-    debugImplementation("ing.fuyaoskyrocket.ui:diagnostics:27.2.0")
-    implementation("ing.fuyaoskyrocket.ui:liquidglass:27.2.0")
+    debugImplementation("ing.fuyaoskyrocket.ui:diagnostics:27.2.1")
+    implementation("ing.fuyaoskyrocket.ui:liquidglass:27.2.1")
     // Android's snapshot DOM on the host, using a JDK 17-compatible runtime.
     // This isolated test configuration is never packaged in the application.
     add(androidDomRuntime.name, "org.robolectric:android-all:14-robolectric-10818077") { isTransitive = false }

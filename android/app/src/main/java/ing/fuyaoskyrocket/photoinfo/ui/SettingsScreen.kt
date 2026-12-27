@@ -2,14 +2,6 @@ package ing.fuyaoskyrocket.photoinfo.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,7 +21,6 @@ import ing.fuyaoskyrocket.photoinfo.domain.model.PhotoFeature
 import ing.fuyaoskyrocket.photoinfo.domain.model.StartPage
 import ing.fuyaoskyrocket.photoinfo.ui.components.ExportOptionsControls
 import ing.fuyaoskyrocket.photoinfo.ui.designsystem.*
-import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
 import androidx.compose.ui.graphics.vector.ImageVector
 import ing.fuyaoskyrocket.ui.R as UiR
 import androidx.compose.ui.res.vectorResource
@@ -89,7 +80,6 @@ internal fun SettingsScreen(settings: EditorSettings, hasPhoto: Boolean, shared:
     val sharing = workspace.sharing
     val validMainFocal = settings.copy(fallbackMainFocal = mainFocal).validFocal
     var selectedCategory by rememberSaveable { mutableStateOf(SettingsCategory.CARDS) }
-    val motionEnabled = LocalAppMotionEnabled.current
 
     @Composable fun categoryContent(category: SettingsCategory, canEdit: () -> Boolean = { enabled }) {
         val pad = Modifier.fillMaxWidth().padding(horizontal = AppUiTheme.spacing.paneOuterInset + 16.dp, vertical = 12.dp)
@@ -110,9 +100,7 @@ internal fun SettingsScreen(settings: EditorSettings, hasPhoto: Boolean, shared:
                     }) }, enabled = enabled) { value ->
                         if (canEdit()) onUpdate { it.copy(workspace = it.workspace.copy(sharing = value)) }
                     }
-                AnimatedVisibility(visible = sharing == PhotoSharing.PARTIAL,
-                    enter = if (motionEnabled) fadeIn(tween(180)) + expandVertically(tween(200)) else EnterTransition.None,
-                    exit = if (motionEnabled) fadeOut(tween(120)) + shrinkVertically(tween(180)) else ExitTransition.None) {
+                SettingsReveal(sharing == PhotoSharing.PARTIAL) {
                 Column {
                 PhotoFeature.entries.forEach { feature ->
                     val selected = feature in workspace.sharedFeatures
@@ -217,7 +205,11 @@ internal fun SettingsScreen(settings: EditorSettings, hasPhoto: Boolean, shared:
         trailing = { modifier ->
             val active = category ?: selectedCategory
             Box(modifier) {
-                key(active) { FuyaoSettingsPage(stringResource(active.label)) { categoryContent(active) } }
+                key(active) {
+                    UnlinkedTitle {
+                        FuyaoSettingsPage(stringResource(active.label)) { categoryContent(active) }
+                    }
+                }
             }
         })
 }

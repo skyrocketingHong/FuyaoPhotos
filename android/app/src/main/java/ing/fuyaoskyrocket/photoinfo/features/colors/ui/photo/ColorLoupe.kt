@@ -1,5 +1,6 @@
 package ing.fuyaoskyrocket.photoinfo.features.colors.ui.photo
 
+import ing.fuyaoskyrocket.ui.motion.motionValue
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas as AndroidCanvas
@@ -9,8 +10,6 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -59,8 +58,7 @@ internal fun placeColorLoupe(finger: Offset, panel: Size, density: Float): Loupe
 internal fun ColorLoupe(bitmap: Bitmap, layout: ImageLayout, finger: Offset, visible: Boolean, hex: String?) {
     val density = LocalDensity.current
     val placement = placeColorLoupe(finger, Size(layout.viewportWidth, layout.viewportHeight), density.density)
-    val fraction by animateFloatAsState(if (visible) 1f else 0f,
-        spring(dampingRatio = 0.7f, stiffness = if (visible) 440f else 195f), label = "colorLoupe")
+    val fraction by motionValue(if (visible) 1f else 0f)
     val renderer = remember(bitmap) {
         if (Build.VERSION.SDK_INT >= 33) RefractingColorLens(bitmap) else PlainColorLens(bitmap)
     }

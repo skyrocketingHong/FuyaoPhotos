@@ -8,14 +8,20 @@
 
 | 功能 | 实现与来源 |
 | --- | --- |
-| Android 离场消散 | 换图和删除镜头行直接使用 [Nagram](https://github.com/NextAlone/Nagram/tree/b8db62a65e1e4dee34d92bff412548ef628ddb06) 原始 `thanos_vertex.glsl` 和 `thanos_fragment.glsl`，通过从 `ThanosEffect.java` 移植的 TextureView / EGL 宿主驱动。GPU transform feedback 在两份 28 字节布局缓冲区之间更新粒子 UV、位置、速度和寿命，保留原公式、密度缩放、随机寿命与照片模式参数。 |
+| Android 离场消散 | 替换照片时使用 [Nagram](https://github.com/NextAlone/Nagram/tree/b8db62a65e1e4dee34d92bff412548ef628ddb06) 原始 `thanos_vertex.glsl` 和 `thanos_fragment.glsl`，通过从 `ThanosEffect.java` 移植的 TextureView / EGL 宿主驱动。GPU transform feedback 在两份 28 字节布局缓冲区之间更新粒子 UV、位置、速度和寿命，保留原公式、密度缩放、随机寿命与照片模式参数。 |
 | Apple 离场消散 | 换图和删除镜头行直接使用 [Nagram-iOS](https://github.com/NextAlone/Nagram-iOS/tree/5b72e0fb7dcbc762568f567c823485e42d32e4d7) 原始 `DustEffectShaders.metal`、`loki.metal` 和 `loki_header.metal`，托管在 iOS、iPadOS、macOS 共用的 `MTKView` 宿主中（替代 Telegram 应用专属的 MetalEngine 桥接）。计算和实例化四边形 shader 保持原样，精确分派线程避免初始化越界。 |
 | 关闭照片后汇聚 | 独立的 Fuyao 实现将当前照片散开，再汇聚成原生导入卡片的真实捕获画面（Android 用 OpenGL ES 3 实例化四边形，Apple 用独立 Metal 四边形管线）。这组解析式 shader 不会替换或改动固定版本的上游消散 shader。 |
-| Android 液态底栏 | 直接依赖 Kyant Backdrop 1.0.6 与 Shapes 1.2.0，并移植官方 [AndroidLiquidGlass catalog](https://github.com/Kyant0/AndroidLiquidGlass/tree/1.0.6/catalog/src/main/java/com/kyant/backdrop/catalog) 组件，通过上游库完成透镜折射、模糊和背景组合。 |
-| MD3 模糊与主题 | 原生 Material 3 底栏独立复用同一套 Backdrop 模糊，不受液态底栏开关影响。Material Color Utilities 5.0.1 生成全套 HCT 色彩角色，并在独立主题分组中提供外观、壁纸或自定义种子、调色板、色彩规范、对比度、纯黑、底栏材质与返回转场控制。 |
-| 设置与返回转场 | 设置容器变换参考 FlClash 的 [OpenContainer](https://github.com/chen08209/FlClash/blob/4b59eca853778d4e7be3de26589252889c899bc5/lib/widgets/open_container.dart)；主题与材质控件参考 [IntentX](https://github.com/wxxsfxyzm/IntentX/tree/5870f2f849c4b17518444518f9bc8a8f7e2972e7) 和 [AppMarket](https://github.com/YXBwbWFya2V0/AppMarket/tree/af34ee9c3b3c8794b27536ae680f4dc3f335f9a9)。手势进度与取消恢复完全由 Navigation Compose 驱动，不使用 `ApplicationInfo` 私有反射。 |
+| Android 液态底栏 | FuyaoUI 的液态底栏集成 Kyant Backdrop 1.0.6 与 Shapes 1.2.0，并移植官方 [AndroidLiquidGlass catalog](https://github.com/Kyant0/AndroidLiquidGlass/tree/1.0.6/catalog/src/main/java/com/kyant/backdrop/catalog) 组件，通过上游库完成透镜折射、模糊和背景组合。 |
+| MD3 模糊与主题 | FuyaoUI 管理主题、色彩和底栏材质。原生 Material 3 底栏与液态底栏共用 Backdrop，模糊开关独立于液态底栏开关。 |
+| Android 设置与返回 | [FuyaoUI](https://github.com/skyrocketingHong/FuyaoUI) 通过 `FuyaoNavHost`、`fuyaoPage` 和 `SettingsPages` 在同一返回栈中处理应用分类和公共设置。支持标题转场的主题会把实际点击的选项标题移至子页顶栏。双栏内直接换分类时不压栈，右栏标题通过 `UnlinkedTitle` 排除重复配对。 |
 
 Telegram Desktop（`d8594c011756265de4385408540bd9f7c787a003`）的 Qt 粒子实现仍保留作参考。Apple 各平台共用消散渲染器与独立的 Fuyao 汇聚渲染器；早期的粗块 Canvas 近似动画和按名称猜测色彩空间的逻辑已移除。
+
+## Android 交互动效
+
+应用为全屏照片和镜头名称提供可见的共享元素。FuyaoUI 仅在进入详情时连接这些元素，返回时跟随用户选择的动效。手势取消后保留页面、列表位置及草稿。镜头编辑有改动时，完成返回手势才弹出放弃确认。
+
+二级面板、设置分组、列表移动、镜头删除、导出面板和保存进度使用 FuyaoUI。离场控件停止接收输入。关闭动效后，应用仍显示保存计数，换图和关闭照片跳过粒子效果。
 
 ## 照片与状态边界
 
@@ -55,7 +61,7 @@ Telegram Desktop（`d8594c011756265de4385408540bd9f7c787a003`）的 Qt 粒子实
 
 ## 共用参数、测试与许可
 
-- `shared/motion/tokens.json` 与 `scripts/generate-motion-tokens.py` 维护通用控件时长、快照上限及 Fuyao 汇聚契约，两端构建脚本都会校验生成的 Kotlin 和 Swift 常量。
+- `shared/motion/tokens.json` 与 `scripts/generate-motion-tokens.py` 维护照片快照上限、汇聚参数和 Apple 控件时长。两端构建脚本校验生成的 Kotlin 和 Swift 常量。Android 通用控件与导航时长由 FuyaoUI 管理。
 - **自动化测试覆盖**：
   - 源码哈希测试核对未改动的上游消散 shader。
   - 汇聚测试以 `reassembly-progress.json` 高精度样本配合密集进度检查，验证位移单调性、散开边界、加减速、落定速度、静止终态、网格上限、旧请求和超时。

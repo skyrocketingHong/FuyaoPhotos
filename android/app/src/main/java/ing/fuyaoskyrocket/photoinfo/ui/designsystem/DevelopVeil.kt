@@ -1,7 +1,6 @@
 package ing.fuyaoskyrocket.photoinfo.ui.designsystem
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import ing.fuyaoskyrocket.ui.motion.motionValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -30,11 +29,7 @@ fun DevelopVeil(
 ) {
     var arrived by rememberSaveable { mutableStateOf(false) }
     val animationsAllowed = LocalAppMotionEnabled.current
-    val flash by animateFloatAsState(
-        targetValue = if (arrived || !animationsAllowed) 0f else 0.16f,
-        animationSpec = tween(durationMillis = 320),
-        label = "develop",
-    )
+    val flash by motionValue(if (arrived || !animationsAllowed) 0f else 0.16f)
     LaunchedEffect(Unit) { arrived = true }
     Box(modifier, contentAlignment = contentAlignment) {
         content()

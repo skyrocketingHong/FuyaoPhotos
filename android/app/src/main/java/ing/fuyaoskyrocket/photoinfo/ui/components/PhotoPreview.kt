@@ -1,8 +1,9 @@
 package ing.fuyaoskyrocket.photoinfo.ui.components
 
+import ing.fuyaoskyrocket.ui.motion.runControlMotion
+import ing.fuyaoskyrocket.ui.LocalAppMotionEnabled
+import ing.fuyaoskyrocket.ui.activeWhile
 import android.graphics.Bitmap
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -150,6 +151,7 @@ fun FullScreenPreview(bitmap:Bitmap,photoId:String,loadFullResolution:suspend ()
     val activity = LocalActivity.current
     var bounds by remember { mutableStateOf(Rect.Zero) }
     val scope=rememberCoroutineScope()
+    val motionEnabled by rememberUpdatedState(LocalAppMotionEnabled.current)
     var resetJob by remember { mutableStateOf<Job?>(null) }
     DisposableEffect(photoId) { onDispose { resetJob?.cancel() } }
     fun bounded(value:Offset,zoom:Float):Offset {
@@ -161,8 +163,7 @@ fun FullScreenPreview(bitmap:Bitmap,photoId:String,loadFullResolution:suspend ()
         val startScale=scale;val startOffset=offset
         val next=target.coerceIn(1f,8f)
         resetJob=scope.launch {
-            // Compose's animation context honors the system animator-duration scale.
-            animate(0f,1f,animationSpec=tween(FuyaoMotion.resetMillis,easing=FuyaoMotion.standard)) { fraction,_ ->
+            runControlMotion(motionEnabled) { fraction ->
                 scale=startScale+(next-startScale)*fraction
                 offset=bounded(startOffset*(1-fraction),scale)
             }
@@ -257,7 +258,7 @@ fun FullScreenPreview(bitmap:Bitmap,photoId:String,loadFullResolution:suspend ()
     }
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
-    BoxWithConstraints(Modifier.fillMaxSize().then(if (active) Modifier else Modifier.inactiveTransitionContent())
+    BoxWithConstraints(Modifier.fillMaxSize().activeWhile(active)
         .background(MaterialTheme.colorScheme.surface)
         .onGloballyPositioned { bounds = it.boundsInWindow() }) {
         PhotoAmbientBackdrop(bitmap, featherEdges = false, modifier = Modifier.matchParentSize())
