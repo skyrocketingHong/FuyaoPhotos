@@ -1,5 +1,16 @@
 # Changelog
 
+## 27.1.4 (2026-12-27)
+
+### Android
+
+- Align transitions across settings, media previews and panels.
+- Correct local build numbering so Android can upgrade from the last stable release without a version downgrade.
+
+### Apple
+
+- Keep Beta on the previous release version and train when the shared manifest already targets the next release.
+
 ## 27.1.3 (2026-12-27)
 
 ### Android
