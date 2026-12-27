@@ -1,5 +1,17 @@
 # Changelog
 
+## 27.1.2 (2026-12-27)
+
+### Android
+
+- Added Mochi and descriptions for all 12 design styles. Settings use native controls for each style and improve the layout of long labels and values.
+- Added a Soft light preset for the glass dock. Toolbar lenses use the blurred, approved backdrop. Original HDR photos, video and export canvases stay outside glass capture.
+- Added five layered launcher icons including Classic. Preview light and dark variants and their splash animations before applying.
+
+Upgrading from 27.0 requires special care. The Android signing certificate changed in 27.1.1. Android cannot update an installation signed with the previous key in place. Back up your settings and verify exported photos outside the app first.
+
+[Full changelog](https://github.com/skyrocketingHong/FuyaoPhotos/blob/v27.1.2/CHANGELOG.md)
+
 ## 27.1.1 (2026-12-24)
 
 > The Android signing certificate changed after 27.0. Android cannot install this release over an app signed with the old key. Save unfinished edits, verify exported photos outside the app, and record any custom settings before uninstalling the old version. Reinstall the signed Release APK and restore your settings. This change applies only to Android.
