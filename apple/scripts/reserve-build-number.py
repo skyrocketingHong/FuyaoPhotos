@@ -29,31 +29,37 @@ def read_project_version():
     return baseline, marketing, last, train
 
 
+def train_letters(minor):
+    letters = ""
+    index = minor + 1
+    while index:
+        index, digit = divmod(index - 1, 26)
+        letters = chr(ord("A") + digit) + letters
+    return letters
+
+
 def build_number(last, current, anchor, batches, phase):
     previous = tuple(map(int, last.split(".")))
     target = tuple(map(int, current.split(".")))
     generation, letters, serial = re.fullmatch(r"([0-9]+)([A-Z]+)([0-9]+)", anchor).groups()
+    if letters != train_letters(previous[1]):
+        raise ValueError("Release build train does not match LAST_VERSION")
+    if phase not in ("beta", "release") or target < previous:
+        raise ValueError("Invalid build phase or product version rollback")
+    annual = target[0] != previous[0]
+    minor = target[1] != previous[1]
+    if annual and target[1:] != (0, 0):
+        raise ValueError("An annual upgrade resets both minor and patch")
+    if minor and target[2]:
+        raise ValueError("A minor upgrade resets the patch")
     r = int(serial)
     n = r + max(0, batches - 1)
     if phase == "beta":
-        if previous != target:
-            raise ValueError("Beta builds must retain the baseline product version")
         return f"{generation}{letters}9{n}"
-    if phase != "release" or target < previous:
-        raise ValueError("Invalid build phase or product version rollback")
     if target == previous:
         return f"{generation}{letters}{n + 1}"
-    if target[0] != previous[0]:
-        if target[1:] != (0, 0):
-            raise ValueError("An annual upgrade resets both minor and patch")
-        return f"{int(generation) + 1}A{max(1, batches)}"
-    if target[1] != previous[1]:
-        if target[2]:
-            raise ValueError("A minor upgrade resets the patch")
-        stem = letters.rstrip("Z")
-        next_letter = stem[:-1] + chr(ord(stem[-1]) + 1) if stem else "A"
-        letters = next_letter + "A" * (len(letters) - len(stem))
-        return f"{generation}{letters}{max(1, batches)}"
+    if annual or minor:
+        return f"{int(generation) + int(annual)}{train_letters(target[1])}{max(1, batches)}"
     return f"{generation}{letters}{max(r + 1, n)}"
 
 
@@ -137,6 +143,9 @@ def main() -> None:
         # A promotion must use the last beta batch, not consume another development number.
         batches = number - baseline - int(phase == "release")
         train = build_number(previous, marketing, anchor, batches, phase)
+        # The shared manifest may already target the next Android release.
+        if phase == "beta":
+            marketing = previous
         if template is not None:
             is_beta = phase == "beta"
             if template["CFBundleIdentifier"].endswith(".beta") != is_beta:

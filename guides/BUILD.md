@@ -62,6 +62,19 @@ Android and Apple share the product version in [shared/Version.xcconfig](../shar
 FuyaoPhotos-<applicationId>-<version>(1B<sequence>)-<ABI>-<variant>.apk
 ```
 
+### Release baseline checks
+
+From the repository root, use the FuyaoUI revision pinned in the workflow. Sign in with GitHub CLI. The first command checks the latest stable release tag, both sets of assets and their SHA-256 manifest. After building signed Beta and Release APKs together, run the second command to check identities, build numbers, signatures and debug flags across ABIs.
+
+```bash
+python3 ../FuyaoUI/tools/android_ci.py baseline FuyaoPhotos .
+python3 ../FuyaoUI/tools/android_ci.py check FuyaoPhotos . both
+```
+
+The minor version selects the release letter (0 = A, 25 = Z, 26 = AA). Correcting the letter preserves patch numbering. Require a strictly higher versionCode for each package ID. On failure, stop publication and keep the local counter. After publication, verify the certificates and asset digests, then append `--write` to the first command. Review and commit the four fields for version, build number, counter and versionCode. A tag or a local build alone cannot establish a release baseline.
+
+Apple keeps its own cumulative counter. Beta uses the previous release version and train. Release builds use the target minor. Run `python3 apple/scripts/test-build-number.py` to check channel identities, concurrent reservations and promotions.
+
 ### Android Tests
 
 - `bash android/scripts/build-macos.sh` runs JVM unit tests and Android Harmony DOM compatibility tests.

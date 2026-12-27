@@ -62,6 +62,19 @@ Android 与 Apple 共用 [shared/Version.xcconfig](../shared/Version.xcconfig) �
 FuyaoPhotos-<包名>-<版本>(1B<序号>)-<ABI>-<变体>.apk
 ```
 
+### 发布基线校验
+
+在仓库根目录使用工作流固定的 FuyaoUI 版本。用 GitHub CLI 登录后，第一条命令读取最近一次正式发布的标签、两种渠道的附件及 SHA-256 清单。完成同一批签名 Beta 和 Release 构建后，运行第二条命令核对各 ABI 的包名、构建号、签名和调试状态。
+
+```bash
+python3 ../FuyaoUI/tools/android_ci.py baseline FuyaoPhotos .
+python3 ../FuyaoUI/tools/android_ci.py check FuyaoPhotos . both
+```
+
+次版本号决定正式构建字母（0 对应 A，25 对应 Z，26 对应 AA）。校正字母时保留补丁序号。按包名分别检查 versionCode 严格递增。核验不通过时停止发布，保留本地计数器。新版本正式发布后，确认签名和附件摘要，再给第一条命令追加 `--write`，复查版本、构建号、累计计数和安装版本码的差异后提交。单独的标签或试包不能作为发布回执。
+
+Apple 端保留独立的累计计数。Beta 使用上一正式版本及其 Train，正式构建按目标次版本计算字母。执行 `python3 apple/scripts/test-build-number.py` 核对两个渠道、并发预约和升段。
+
 ### Android 测试
 
 - `bash android/scripts/build-macos.sh` 会运行 JVM 单元测试和 Android Harmony DOM 兼容性测试。

@@ -79,6 +79,22 @@ class BuildNumberTests(unittest.TestCase):
                                     "LAST_BUILD = 1B459\nAPPLE_LAST_COUNTER = 279\n")
             self.assertEqual(self.run_script().stdout.split(), ["283", expected, target])
 
+    def test_release_candidate_keeps_beta_on_verified_train(self):
+        self.version.write_text("MARKETING_VERSION = 27.3.0\nLAST_VERSION = 27.1.1\n"
+                                "LAST_BUILD = 1B459\nAPPLE_LAST_COUNTER = 279\n")
+        self.assertEqual(self.run_script(environment={"FUYAO_BUILD_PHASE": "beta"}).stdout.split(),
+                         ["280", "1B9459", "27.1.1"])
+        self.assertEqual(self.run_script("--peek").stdout.split(), ["281", "1D1", "27.3.0"])
+
+    def test_invalid_anchor_or_rollback_cannot_reserve(self):
+        for target, anchor in [("27.1.2", "1A459"), ("27.1.0", "1B459"), ("27.2.1", "1B459")]:
+            self.version.write_text(f"MARKETING_VERSION = {target}\nLAST_VERSION = 27.1.1\n"
+                                    f"LAST_BUILD = {anchor}\nAPPLE_LAST_COUNTER = 279\n")
+            for phase in ("beta", "release"):
+                self.assertNotEqual(self.run_script(environment={"FUYAO_BUILD_PHASE": phase},
+                                                    check=False).returncode, 0)
+                self.assertFalse(self.counter.exists())
+
     def test_train_rollover_and_beta_identifier_guard(self):
         self.version.write_text("MARKETING_VERSION = 27.26.0\nLAST_VERSION = 27.25.1\n"
                                 "LAST_BUILD = 1Z123\nAPPLE_LAST_COUNTER = 279\n")
