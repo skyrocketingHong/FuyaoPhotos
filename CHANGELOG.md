@@ -1,5 +1,14 @@
 # Changelog
 
+## 27.1.3 (2026-12-27)
+
+### Android
+
+- Choose from four animations for deleting a lens profile. Undo stops the animation and restores the profile. Changes still take effect only after you save the list.
+- Improved settings transitions and app icon previews. Photo previews, HDR processing and export are unchanged.
+
+[Full changelog](https://github.com/skyrocketingHong/FuyaoPhotos/blob/v27.1.3/CHANGELOG.md)
+
 ## 27.1.2 (2026-12-27)
 
 ### Android
